@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.6 от 03.12.2026 -->
+<!-- Версия файла: 26.49.7 от 03.12.2026 -->
 <!-- Название файла: UserManual.md -->
 
 # OpenCode Console — руководство пользователя
@@ -110,6 +110,12 @@ powershell -File C:\OpenCode\ChControl\set-models.ps1 -Profile Ganov `
 ```powershell
 powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile Ganov
 powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser
+```
+
+Если ярлык нужен на рабочем столе другого пользователя:
+
+```powershell
+powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser -DesktopPath "C:\Users\<профиль>\Desktop"
 ```
 
 ## Файлы

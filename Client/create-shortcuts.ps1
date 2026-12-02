@@ -1,10 +1,11 @@
-﻿# Версия файла: 26.49.4 от 03.12.2026
+﻿# Версия файла: 26.49.5 от 03.12.2026
 # Название файла: create-shortcuts.ps1
 # Создаёт ярлыки консоли OpenCode на рабочем столе текущего пользователя.
 param(
     [ValidateSet("Ganov", "1cUser", "All")]
     [string]$Profile = "Ganov",
-    [string]$CliPath = "H:\1CLink\CLI\opencode-console.ps1"
+    [string]$CliPath = "H:\1CLink\CLI\opencode-console.ps1",
+    [string]$DesktopPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,7 +31,8 @@ trap {
 
 Write-Log "старт ярлыков: профиль=$Profile; клиент=$CliPath; пользователь=$env:USERNAME"
 if (-not (Test-Path $CliPath)) { throw "Не найден клиент: $CliPath" }
-$desktop = [Environment]::GetFolderPath("Desktop")
+$desktop = if ($DesktopPath) { $DesktopPath } else { [Environment]::GetFolderPath("Desktop") }
+if (-not (Test-Path $desktop)) { throw "Не найден рабочий стол: $desktop" }
 $ws = New-Object -ComObject WScript.Shell
 
 # New-Shortcut: создаёт ярлык powershell.exe с запуском клиента для указанного профиля.
@@ -62,3 +64,4 @@ Write-Log "готово"
 # 26.49.2 (03.12.2026) — путь по умолчанию исправлен на H:\1CLink\CLI.
 # 26.49.3 (03.12.2026) — логирование в H:\1CLink\CLI\Logs.
 # 26.49.4 (03.12.2026) — ярлык запускает PowerShell с -NoExit: окно остаётся после выхода.
+# 26.49.5 (03.12.2026) — параметр -DesktopPath для создания ярлыка на чужом рабочем столе.
