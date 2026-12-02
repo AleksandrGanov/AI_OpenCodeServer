@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.2 от 03.12.2026
+﻿# Версия файла: 26.49.3 от 03.12.2026
 # Название файла: create-shortcuts.ps1
 # Создаёт ярлыки консоли OpenCode на рабочем столе текущего пользователя.
 param(
@@ -8,6 +8,28 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$logDir = "H:\1CLink\CLI\Logs"
+if (-not (Test-Path "H:\1CLink\CLI")) { $logDir = Join-Path $PSScriptRoot "Logs" }
+
+# Write-Log: пишет строку в общий дневной лог Logs\yyyyMMdd_log.txt.
+function Write-Log {
+    param([string]$Message, [string]$Level = "INFO")
+    try {
+        if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
+        $file = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + "_log.txt")
+        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $env:USERNAME, $Level, $Message
+        Add-Content -Path $file -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
+    } catch { }
+}
+
+trap {
+    Write-Log ("FATAL: " + $_.Exception.ToString()) "ERROR"
+    Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
+    exit 1
+}
+
+Write-Log "старт ярлыков: профиль=$Profile; клиент=$CliPath; пользователь=$env:USERNAME"
+if (-not (Test-Path $CliPath)) { throw "Не найден клиент: $CliPath" }
 $desktop = [Environment]::GetFolderPath("Desktop")
 $ws = New-Object -ComObject WScript.Shell
 
@@ -23,11 +45,13 @@ function New-Shortcut {
     $lnk.WindowStyle = 1
     $lnk.Description = "OpenCode Console ($Prof)"
     $lnk.Save()
+    Write-Log ("ярлык: " + $lnkPath)
     Write-Host ("создан: " + $lnkPath)
 }
 
 if ($Profile -eq "All" -or $Profile -eq "Ganov") { New-Shortcut -Name "OpenCode Ganov" -Prof "Ganov" }
 if ($Profile -eq "All" -or $Profile -eq "1cUser") { New-Shortcut -Name "OpenCode 1cUser" -Prof "1cUser" }
+Write-Log "готово"
 
 # Краткое описание функционала файла:
 # Создаёт на рабочем столе ярлыки запуска консольного клиента OpenCode для профилей
@@ -36,3 +60,4 @@ if ($Profile -eq "All" -or $Profile -eq "1cUser") { New-Shortcut -Name "OpenCode
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — путь по умолчанию исправлен на H:\1CLink\CLI.
+# 26.49.3 (03.12.2026) — логирование в H:\1CLink\CLI\Logs.

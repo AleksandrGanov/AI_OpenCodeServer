@@ -10,6 +10,7 @@ user-srv/auth-utf8.json
 **/opencode.db-wal
 **/pid.txt
 **/logs/
+**/Logs/
 
 # Тестовые артефакты
 **/info.json

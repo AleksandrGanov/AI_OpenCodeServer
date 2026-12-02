@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.6 от 03.12.2026
+﻿# Версия файла: 26.49.9 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -20,6 +20,9 @@ $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
 $credFile = Join-Path $credDir "$Profile.cred"
+$logDir = "H:\1CLink\CLI\Logs"
+if (-not (Test-Path "H:\1CLink\CLI")) { $logDir = Join-Path $PSScriptRoot "Logs" }
+$script:LogCleaned = $false
 try { chcp 65001 | Out-Null } catch { }
 try {
     [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -27,20 +30,53 @@ try {
     $OutputEncoding = [Text.Encoding]::UTF8
 } catch { }
 
+# Write-Log: пишет строку в общий дневной лог H:\1CLink\CLI\Logs\yyyyMMdd_log.txt;
+# все пользователи пишут в один файл; файлы старше 30 дней удаляются.
+function Write-Log {
+    param([string]$Message, [string]$Level = "INFO")
+    try {
+        if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
+        $file = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + "_log.txt")
+        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $env:USERNAME, $Level, $Message
+        for ($i = 0; $i -lt 5; $i++) {
+            try { Add-Content -Path $file -Value $line -Encoding UTF8 -ErrorAction Stop; break }
+            catch { Start-Sleep -Milliseconds 100 }
+        }
+        if (-not $script:LogCleaned) {
+            $script:LogCleaned = $true
+            Get-ChildItem $logDir -Filter "*_log.txt" -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+                Remove-Item -Force -ErrorAction SilentlyContinue
+        }
+    } catch { }
+}
+
+trap {
+    Write-Log ("FATAL: " + $_.Exception.ToString()) "ERROR"
+    Write-Log ("STACK: " + $_.ScriptStackTrace) "ERROR"
+    Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
+    exit 1
+}
+
+Write-Log "старт: профиль=$Profile; сервер=$ServerUrl; модель=$Model; пользователь=$env:USERNAME"
+
 # Get-Password: возвращает код профиля. Приоритет: -Password, -PasswordFile,
 # сохранённый DPAPI-файл %LOCALAPPDATA%\OpenCode\secrets\<профиль>.cred, затем запрос и сохранение.
 function Get-Password {
-    if ($Password) { return $Password }
+    if ($Password) { Write-Log "код: параметр -Password"; return $Password }
     if ($PasswordFile) {
+        Write-Log "код: файл $PasswordFile"
         if (-not (Test-Path $PasswordFile)) { throw "Не найден файл пароля: $PasswordFile" }
         return (Get-Content $PasswordFile -Raw).Trim()
     }
     if (-not $Reset -and (Test-Path $credFile)) {
+        Write-Log "код: DPAPI $credFile"
         $sec = (Get-Content $credFile -Raw).Trim() | ConvertTo-SecureString
         $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
         try { return [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr) }
         finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
     }
+    Write-Log "код: запрос у пользователя"
     $sec = Read-Host "Введите код для профиля $Profile" -AsSecureString
     New-Item -ItemType Directory -Force -Path $credDir | Out-Null
     Set-Content -Path $credFile -Value ($sec | ConvertFrom-SecureString) -Encoding ASCII -NoNewline
@@ -71,7 +107,13 @@ function Invoke-Api {
         $params.ContentType = "application/json; charset=utf-8"
         $params.Body = [Text.Encoding]::UTF8.GetBytes($json)
     }
-    return Invoke-RestMethod @params
+    try {
+        return Invoke-RestMethod @params
+    }
+    catch {
+        Write-Log ("API " + $Method + " " + $Path + ": " + $_.Exception.Message) "ERROR"
+        throw
+    }
 }
 
 # New-Session: создаёт сессию OpenCode с выбранной моделью; возвращает ID.
@@ -82,21 +124,26 @@ function New-Session {
     $modelID = $Matches[2]
     $body = @{ title = $Title; model = @{ providerID = $providerID; id = $modelID } }
     $r = Invoke-Api -Method Post -Path "/api/session" -Body $body
+    Write-Log ("сессия: " + $r.data.id)
     return $r.data.id
 }
 
 # Send-Prompt: отправляет текст в сессию, ждёт завершения и возвращает текст ответа ассистента.
 function Send-Prompt {
     param([string]$SessionID, [string]$Text)
+    $short = if ($Text.Length -gt 200) { $Text.Substring(0, 200) + "..." } else { $Text }
+    Write-Log ("промпт: " + $short)
     $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = $Text }
     $null = Invoke-Api -Method Post -Path "/api/experimental/session/$SessionID/wait"
     $r = Invoke-Api -Method Get -Path "/api/session/$SessionID/message?type=assistant&order=desc&limit=1"
-    if (-not $r.data -or $r.data.Count -eq 0) { return "(пустой ответ)" }
+    if (-not $r.data -or $r.data.Count -eq 0) { Write-Log "ответ: пустой"; return "(пустой ответ)" }
     $parts = @()
     foreach ($item in $r.data[0].content) {
         if ($item.type -eq "text" -and $item.text) { $parts += $item.text }
     }
-    return ($parts -join "`n")
+    $answer = ($parts -join "`n")
+    Write-Log ("ответ: " + $answer.Length + " симв.")
+    return $answer
 }
 
 # Show-Help: краткая справка по командам консоли.
@@ -110,6 +157,7 @@ if (-not $Session) { $Session = New-Session }
 
 if ($Prompt) {
     Write-Output (Send-Prompt -SessionID $Session -Text $Prompt)
+    Write-Log "выход"
     exit 0
 }
 
@@ -147,9 +195,12 @@ while ($true) {
         Write-Host ""
     }
     catch {
+        Write-Log ("ошибка: " + $_.Exception.ToString()) "ERROR"
         Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
     }
 }
+
+Write-Log "выход"
 
 # Краткое описание функционала файла:
 # Консольный клиент OpenCode для Server 2012 R2: Basic-авторизация по паролю из файла,
@@ -159,3 +210,4 @@ while ($true) {
 # Лог изменений:
 # 26.49.3 (03.12.2026) — первая версия: сессии, промпты, команды, UTF-8, режим -Prompt.
 # 26.49.6 (03.12.2026) — профили Ganov/1cUser/Confaster, DPAPI-хранение кода, -Reset.
+# 26.49.9 (03.12.2026) — общий дневной лог Logs\yyyyMMdd_log.txt, хранение 30 дней, trap для фатальных ошибок.
