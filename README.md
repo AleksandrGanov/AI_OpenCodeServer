@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.2 от 03.12.2026 -->
+<!-- Версия файла: 26.49.3 от 03.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -54,11 +54,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\1Cuser\start.ps1
 
 ## Подключение с сервера 1С
 
+CLI OpenCode требует ConPTY (Windows 10 1809+ / Server 2019+), на Server 2012 R2 не запускается.
+Для 2012 R2 используется собственный консольный клиент:
+
 ```powershell
-$env:OPENCODE_SERVER_PASSWORD = "<пароль>"
-opencode --server http://192.168.1.69:4097 mini
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\client\opencode-console.ps1
 ```
 
+Параметры:
+
+- `-ServerUrl` — по умолчанию `http://192.168.1.69:4097`;
+- `-PasswordFile` — по умолчанию `C:\OpenCode\user-srv\password.txt`;
+- `-Model` — по умолчанию `opencode-go/deepseek-v4.1-flash`;
+- `-Prompt` — разовый запрос без интерактивного режима.
+
+Команды: `/new`, `/model provider/model`, `/id`, `/help`, `/exit`.
+Клиент работает через HTTP API: сессия → промпт → ожидание → ответ, без ConPTY.
 Для программиста — свой экземпляр на 4098, свой пароль, своя база и конфиг.
 
 ## Безопасность
@@ -92,3 +103,4 @@ Confaster не умеет протокол сессий OpenCode, поэтому
 Лог изменений:
 26.49.1 (03.12.2026) — первая версия: экземпляр `user-srv` на 4097, запуск, доступ из локальной сети, исключения секретов, инструкции Confaster.
 26.49.2 (03.12.2026) — добавлен экземпляр `1Cuser` на 4098; профили по портам, общие шаблоны ignore для баз, логов и pid.
+26.49.3 (03.12.2026) — добавлен консольный клиент для Server 2012 R2 (HTTP API, без ConPTY).
