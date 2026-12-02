@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.10 от 03.12.2026
+﻿# Версия файла: 26.49.13 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -9,13 +9,14 @@ param(
     [string]$ServerUrl = "",
     [string]$PasswordFile = "",
     [string]$Password = "",
-    [string]$Model = "opencode-go/deepseek-v4.1-flash",
+    [string]$Model = "",
     [string]$Session = "",
     [string]$Prompt = "",
     [switch]$Reset
 )
 
 $ErrorActionPreference = "Stop"
+$consoleVersion = "26.49.13"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -55,6 +56,9 @@ trap {
     Write-Log ("FATAL: " + $_.Exception.ToString()) "ERROR"
     Write-Log ("STACK: " + $_.ScriptStackTrace) "ERROR"
     Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
+    Write-Host "Подробности в H:\1CLink\CLI\Logs\yyyyMMdd_log.txt" -ForegroundColor Yellow
+    Write-Host "Нажмите Enter для выхода..." -ForegroundColor Yellow
+    try { [Console]::ReadLine() | Out-Null } catch { Start-Sleep -Seconds 15 }
     exit 1
 }
 
@@ -94,13 +98,13 @@ function Get-AuthHeader {
 
 # Invoke-Api: обёртка над Invoke-RestMethod с заголовком и таймаутом; возвращает объект JSON.
 function Invoke-Api {
-    param([string]$Method, [string]$Path, $Body = $null)
+    param([string]$Method, [string]$Path, $Body = $null, [int]$TimeoutSec = 300)
     $uri = "$ServerUrl$Path"
     $params = @{
         Uri = $uri
         Method = $Method
         Headers = $script:Headers
-        TimeoutSec = 600
+        TimeoutSec = $TimeoutSec
     }
     if ($null -ne $Body) {
         $json = $Body | ConvertTo-Json -Depth 8 -Compress
@@ -119,13 +123,40 @@ function Invoke-Api {
 # New-Session: создаёт сессию OpenCode с выбранной моделью; возвращает ID.
 function New-Session {
     param([string]$Title = "console")
-    if ($Model -notmatch '^([^/]+)/(.+)$') { throw "Модель должна быть в формате provider/model: $Model" }
-    $providerID = $Matches[1]
-    $modelID = $Matches[2]
-    $body = @{ title = $Title; model = @{ providerID = $providerID; id = $modelID } }
+    $body = @{ title = $Title }
+    if ($Model) {
+        if ($Model -notmatch '^([^/]+)/(.+)$') { throw "Модель должна быть в формате provider/model: $Model" }
+        $providerID = $Matches[1]
+        $modelID = $Matches[2]
+        $body.model = @{ providerID = $providerID; id = $modelID }
+    }
     $r = Invoke-Api -Method Post -Path "/api/session" -Body $body
     Write-Log ("сессия: " + $r.data.id)
     return $r.data.id
+}
+
+# Get-Models: возвращает включённые чат-модели сервера (с учётом серверного allowlist).
+function Get-Models {
+    $r = Invoke-Api -Method Get -Path "/api/model"
+    return @($r.data | Where-Object { $_.type -eq "chat" -and $_.enabled -ne $false })
+}
+
+# Show-Models: печатает список доступных моделей в формате provider/model.
+function Show-Models {
+    $models = Get-Models
+    if ($models.Count -eq 0) { Write-Host "Моделей нет"; return }
+    foreach ($m in $models) {
+        Write-Host ("{0}/{1}  {2}" -f $m.providerID, $m.modelID, $m.name)
+    }
+}
+
+# Get-DefaultModel: возвращает модель по умолчанию с сервера в формате provider/model.
+function Get-DefaultModel {
+    try {
+        $r = Invoke-Api -Method Get -Path "/api/model/default"
+        if ($r.data) { return ("{0}/{1}" -f $r.data.providerID, $r.data.modelID) }
+    } catch { }
+    return ""
 }
 
 # Send-Prompt: отправляет текст в сессию, ждёт завершения и возвращает текст ответа ассистента.
@@ -133,8 +164,15 @@ function Send-Prompt {
     param([string]$SessionID, [string]$Text)
     $short = if ($Text.Length -gt 200) { $Text.Substring(0, 200) + "..." } else { $Text }
     Write-Log ("промпт: " + $short)
-    $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = $Text }
-    $null = Invoke-Api -Method Post -Path "/api/experimental/session/$SessionID/wait"
+    try {
+        $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = $Text }
+        $null = Invoke-Api -Method Post -Path "/api/experimental/session/$SessionID/wait" -TimeoutSec 300
+    }
+    catch {
+        try { $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/interrupt" -TimeoutSec 30 } catch { }
+        Write-Log ("ожидание прервано: " + $_.Exception.Message) "ERROR"
+        throw
+    }
     $r = Invoke-Api -Method Get -Path "/api/session/$SessionID/message?type=assistant&order=desc&limit=1"
     if (-not $r.data -or $r.data.Count -eq 0) { Write-Log "ответ: пустой"; return "(пустой ответ)" }
     $parts = @()
@@ -146,13 +184,80 @@ function Send-Prompt {
     return $answer
 }
 
-# Show-Help: краткая справка по командам консоли.
+# Get-ServerVersion: версия сервера OpenCode из /api/info.
+function Get-ServerVersion {
+    try { $r = Invoke-Api -Method Get -Path "/api/info"; return $r.version } catch { return "?" }
+}
+
+# Show-Banner: логотип, версия консоли и сервера, профиль и модель.
+function Show-Banner {
+    param([string]$ServerVersion)
+    Write-Host ""
+    Write-Host "  ___  ____  _____ _   _  ____ ___  ____  _____" -ForegroundColor Cyan
+    Write-Host " / _ \|  _ \| ____| \ | |/ ___/ _ \|  _ \| ____|" -ForegroundColor Cyan
+    Write-Host "| | | | |_) |  _| |  \| | |  | | | | | | |  _|" -ForegroundColor Cyan
+    Write-Host "| |_| |  __/| |___| |\  | |__| |_| | |_| | |___" -ForegroundColor Cyan
+    Write-Host " \___/|_|   |_____|_| \_|\____\___/|____/|_____|" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host ("  OpenCode Console v{0}  |  Server {1}" -f $consoleVersion, $ServerVersion) -ForegroundColor White
+    Write-Host ("  Профиль: {0}  |  {1}" -f $Profile, $ServerUrl) -ForegroundColor DarkGray
+    Write-Host ("  Модель: {0}" -f $displayModel) -ForegroundColor DarkGray
+    Write-Host ""
+}
+
+# Get-ClipboardText: текст из буфера обмена; Get-Clipboard в PS 5+, иначе Windows.Forms.
+function Get-ClipboardText {
+    try {
+        if (Get-Command Get-Clipboard -ErrorAction SilentlyContinue) { return (Get-Clipboard -Raw) }
+    } catch { }
+    try {
+        Add-Type -AssemblyName System.Windows.Forms
+        return [Windows.Forms.Clipboard]::GetText()
+    } catch { return "" }
+}
+
+# Set-ClipboardText: копирует текст в буфер обмена; true при успехе.
+function Set-ClipboardText {
+    param([string]$Text)
+    try {
+        if (Get-Command Set-Clipboard -ErrorAction SilentlyContinue) { Set-Clipboard -Value $Text; return $true }
+    } catch { }
+    try {
+        Add-Type -AssemblyName System.Windows.Forms
+        [Windows.Forms.Clipboard]::SetText($Text)
+        return $true
+    } catch { return $false }
+}
+
+# Show-Help: справка по работе с панелью, командам и буферу обмена.
 function Show-Help {
-    Write-Host "Команды: /new — новая сессия; /model provider/model — сменить модель; /id — ID сессии; /help; /exit"
+    Write-Host @'
+Панель OpenCode. Ввод — после приглашения ">"; ответ — в этом же окне ниже.
+Команды:
+  /help                  эта справка
+  /models                список доступных моделей
+  /model provider/model  сменить модель и создать новую сессию
+  /new                   новая сессия
+  /id                    ID текущей сессии
+  /paste                 отправить текст из буфера обмена
+  /copy                  скопировать последний ответ в буфер обмена
+  /interrupt             прервать текущий ответ
+  /exit                  выход
+Буфер: /paste — вставка (в том числе многострочная); /copy — копирование ответа.
+Мышью можно выделить текст и скопировать штатно (правый клик / Enter).
+'@
 }
 
 $profilePassword = Get-Password
 $script:Headers = Get-AuthHeader -Pw $profilePassword
+$serverDefault = Get-DefaultModel
+$displayModel = if ($Model) { $Model } elseif ($serverDefault) { "$serverDefault (сервер)" } else { "(сервер)" }
+if (-not $Prompt) {
+    $serverVersion = Get-ServerVersion
+    Show-Banner -ServerVersion $serverVersion
+    Write-Log ("баннер: консоль=$consoleVersion; сервер=$serverVersion")
+    Write-Host "Подключение к серверу..." -ForegroundColor DarkGray
+}
 if (-not $Session) { $Session = New-Session }
 
 if ($Prompt) {
@@ -161,13 +266,12 @@ if ($Prompt) {
     exit 0
 }
 
-Write-Host "OpenCode console"
-Write-Host "Сервер: $ServerUrl"
-Write-Host "Модель: $Model"
 Write-Host "Сессия: $Session"
 Show-Help
 Write-Host ""
+$lastAnswer = ""
 
+try {
 while ($true) {
     Write-Host "> " -NoNewline
     $line = [Console]::ReadLine()
@@ -176,7 +280,29 @@ while ($true) {
     if ($line.Length -eq 0) { continue }
     if ($line -eq "/exit" -or $line -eq "/quit") { break }
     if ($line -eq "/help") { Show-Help; continue }
+    if ($line -eq "/models" -or $line -eq "/model") { Show-Models; continue }
     if ($line -eq "/id") { Write-Host $Session; continue }
+    if ($line -eq "/paste") {
+        $clip = (Get-ClipboardText)
+        if (-not $clip) { Write-Host "Буфер обмена пуст"; continue }
+        Write-Host ("Вставлено символов: " + $clip.Length)
+        $line = $clip
+    }
+    if ($line -eq "/copy") {
+        if (-not $lastAnswer) { Write-Host "Нет ответа для копирования"; continue }
+        if (Set-ClipboardText -Text $lastAnswer) { Write-Host "Последний ответ скопирован" }
+        else { Write-Host "Не удалось скопировать в буфер обмена" -ForegroundColor Yellow }
+        continue
+    }
+    if ($line -eq "/interrupt" -or $line -eq "/stop") {
+        try {
+            $null = Invoke-Api -Method Post -Path "/api/session/$Session/interrupt" -TimeoutSec 30
+            Write-Host "Текущая сессия прервана"
+        } catch {
+            Write-Host ("Не удалось прервать: " + $_.Exception.Message) -ForegroundColor Yellow
+        }
+        continue
+    }
     if ($line -eq "/new") {
         $Session = New-Session
         Write-Host "Новая сессия: $Session"
@@ -190,6 +316,7 @@ while ($true) {
     }
     try {
         $answer = Send-Prompt -SessionID $Session -Text $line
+        $lastAnswer = $answer
         Write-Host ""
         Write-Host $answer
         Write-Host ""
@@ -197,10 +324,14 @@ while ($true) {
     catch {
         Write-Log ("ошибка: " + $_.Exception.ToString()) "ERROR"
         Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
+        Write-Host "Можно продолжить или ввести /interrupt." -ForegroundColor DarkGray
     }
 }
-
-Write-Log "выход"
+}
+finally {
+    try { $null = Invoke-Api -Method Post -Path "/api/session/$Session/interrupt" -TimeoutSec 30 } catch { }
+    Write-Log "выход"
+}
 
 # Краткое описание функционала файла:
 # Консольный клиент OpenCode для Server 2012 R2: Basic-авторизация по паролю из файла,
@@ -212,3 +343,6 @@ Write-Log "выход"
 # 26.49.6 (03.12.2026) — профили Ganov/1cUser/Confaster, DPAPI-хранение кода, -Reset.
 # 26.49.9 (03.12.2026) — общий дневной лог Logs\yyyyMMdd_log.txt, хранение 30 дней, trap для фатальных ошибок.
 # 26.49.10 (03.12.2026) — запись DPAPI через .NET WriteAllText (на Server 2012 R2 нет Set-Content -NoNewline).
+# 26.49.11 (03.12.2026) — баннер с логотипом, версией консоли и сервера, профилем и моделью.
+# 26.49.12 (03.12.2026) — справка по панели, /paste и /copy для буфера обмена, пауза при фатальной ошибке.
+# 26.49.13 (03.12.2026) — баннер до создания сессии, таймаут ожидания 300 с, /interrupt, авто-прерывание при выходе.
