@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.9 от 03.12.2026
+﻿# Версия файла: 26.49.10 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -79,7 +79,7 @@ function Get-Password {
     Write-Log "код: запрос у пользователя"
     $sec = Read-Host "Введите код для профиля $Profile" -AsSecureString
     New-Item -ItemType Directory -Force -Path $credDir | Out-Null
-    Set-Content -Path $credFile -Value ($sec | ConvertFrom-SecureString) -Encoding ASCII -NoNewline
+    [IO.File]::WriteAllText($credFile, ($sec | ConvertFrom-SecureString), [Text.Encoding]::ASCII)
     $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
     try { return [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr) }
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
@@ -211,3 +211,4 @@ Write-Log "выход"
 # 26.49.3 (03.12.2026) — первая версия: сессии, промпты, команды, UTF-8, режим -Prompt.
 # 26.49.6 (03.12.2026) — профили Ganov/1cUser/Confaster, DPAPI-хранение кода, -Reset.
 # 26.49.9 (03.12.2026) — общий дневной лог Logs\yyyyMMdd_log.txt, хранение 30 дней, trap для фатальных ошибок.
+# 26.49.10 (03.12.2026) — запись DPAPI через .NET WriteAllText (на Server 2012 R2 нет Set-Content -NoNewline).
