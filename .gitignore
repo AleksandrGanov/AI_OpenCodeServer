@@ -5,16 +5,16 @@ user-srv/auth-utf8.json
 **/auth*.json
 
 # База сессий и служебные файлы OpenCode
-user-srv/opencode.db
-user-srv/opencode.db-shm
-user-srv/opencode.db-wal
-user-srv/pid.txt
-user-srv/logs/
+**/opencode.db
+**/opencode.db-shm
+**/opencode.db-wal
+**/pid.txt
+**/logs/
 
 # Тестовые артефакты
-user-srv/info.json
-user-srv/providers.json
-user-srv/test-reply.txt
+**/info.json
+**/providers.json
+**/test-reply.txt
 
 # Логи
 *.log
