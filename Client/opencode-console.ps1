@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.15 от 03.12.2026
+﻿# Версия файла: 26.49.16 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.15"
+$consoleVersion = "26.49.16"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -58,7 +58,7 @@ trap {
     Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
     Write-Host "Подробности в H:\1CLink\CLI\Logs\yyyyMMdd_log.txt" -ForegroundColor Yellow
     Write-Host "Нажмите Enter для выхода..." -ForegroundColor Yellow
-    try { [Console]::ReadLine() | Out-Null } catch { Start-Sleep -Seconds 15 }
+    try { Read-Host | Out-Null } catch { Start-Sleep -Seconds 15 }
     exit 1
 }
 
@@ -272,7 +272,7 @@ $lastAnswer = ""
 try {
 while ($true) {
     Write-Host "> " -NoNewline
-    $line = [Console]::ReadLine()
+    $line = Read-Host
     if ($null -eq $line) { break }
     $line = $line.Trim()
     if ($line.Length -eq 0) { continue }
@@ -347,3 +347,4 @@ finally {
 # 26.49.13 (03.12.2026) — баннер до создания сессии, таймаут ожидания 300 с, /interrupt, авто-прерывание при выходе.
 # 26.49.14 (03.12.2026) — в лог пишутся полный ввод и полный ответ (текст, таблицы).
 # 26.49.15 (03.12.2026) — баннер: убрана строка профиля/адреса, модель без пометки «(сервер)».
+# 26.49.16 (03.12.2026) — ввод через Read-Host: Console.ReadLine возвращал null в RDP-сессии и консоль закрывалась.
