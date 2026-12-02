@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.19 от 03.12.2026
+﻿# Версия файла: 26.49.20 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.19"
+$consoleVersion = "26.49.20"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -244,26 +244,37 @@ function Set-ClipboardText {
     } catch { return $false }
 }
 
-# Show-Help: справка по работе с панелью, командам и буферу обмена.
+# Единый нумерованный список команд для старта, /help и /menu.
+$script:menuItems = @(
+    @{ N = 1;  Cmd = "/help";      Text = "/help       эта справка" },
+    @{ N = 2;  Cmd = "/menu";      Text = "/menu       нумерованное меню" },
+    @{ N = 3;  Cmd = "/models";    Text = "/models     список моделей" },
+    @{ N = 4;  Cmd = "/getmodel";  Text = "/getmodel   выбрать модель по номеру" },
+    @{ N = 5;  Cmd = "/new";       Text = "/new        новая сессия" },
+    @{ N = 6;  Cmd = "/id";        Text = "/id         ID текущей сессии" },
+    @{ N = 7;  Cmd = "/paste";     Text = "/paste      вставить из буфера обмена" },
+    @{ N = 8;  Cmd = "/copy";      Text = "/copy       скопировать последний ответ" },
+    @{ N = 9;  Cmd = "/interrupt"; Text = "/interrupt  прервать текущий ответ" },
+    @{ N = 10; Cmd = "/exit";      Text = "/exit       выход" }
+)
+
+# Get-MenuCommand: по номеру пункта возвращает команду или пустую строку.
+function Get-MenuCommand {
+    param([string]$Number)
+    $item = $script:menuItems | Where-Object { $_.N.ToString() -eq $Number } | Select-Object -First 1
+    if ($item) { return $item.Cmd }
+    return ""
+}
+
+# Show-Help: справка с нумерованным списком команд.
 function Show-Help {
-    Write-Host @'
-Панель OpenCode. Ввод — после приглашения ">"; ответ — в этом же окне ниже.
-↑/↓ — история команд.
-Команды:
-  /help                  эта справка
-  /menu                  нумерованное меню команд
-  /models                список доступных моделей
-  /getmodel              выбрать модель по номеру
-  /model provider/model  сменить модель напрямую
-  /new                   новая сессия
-  /id                    ID текущей сессии
-  /paste                 отправить текст из буфера обмена
-  /copy                  скопировать последний ответ в буфер обмена
-  /interrupt             прервать текущий ответ
-  /exit                  выход
-Буфер: /paste — вставка (в том числе многострочная); /copy — копирование ответа.
-Мышью можно выделить текст и скопировать штатно (правый клик / Enter).
-'@
+    Write-Host "Панель OpenCode. Ввод — после приглашения \">\"; ответ — в этом же окне ниже."
+    Write-Host "↑/↓ — история команд. Можно ввести номер пункта."
+    foreach ($item in $script:menuItems) {
+        Write-Host ("  {0,2}. {1}" -f $item.N, $item.Text)
+    }
+    Write-Host "Прямая смена модели: /model provider/model"
+    Write-Host "Буфер: /paste — вставка; /copy — копирование ответа."
 }
 
 # История команд и построчный ввод с ↑/↓ (без PSReadLine).
@@ -321,29 +332,9 @@ function Read-LineWithHistory {
 
 # Show-Menu: печатает нумерованное меню и возвращает выбранную команду.
 function Show-Menu {
-    Write-Host ""
-    Write-Host "  1. /help         эта справка"
-    Write-Host "  2. /models       список доступных моделей"
-    Write-Host "  3. /getmodel     сменить модель по номеру"
-    Write-Host "  4. /new          новая сессия"
-    Write-Host "  5. /id           ID текущей сессии"
-    Write-Host "  6. /paste        отправить текст из буфера обмена"
-    Write-Host "  7. /copy         скопировать последний ответ"
-    Write-Host "  8. /interrupt    прервать текущий ответ"
-    Write-Host "  9. /exit         выход"
+    Show-Help
     $sel = Read-Host "Выберите номер"
-    switch ($sel) {
-        "1" { return "/help" }
-        "2" { return "/models" }
-        "3" { return "/getmodel" }
-        "4" { return "/new" }
-        "5" { return "/id" }
-        "6" { return "/paste" }
-        "7" { return "/copy" }
-        "8" { return "/interrupt" }
-        "9" { return "/exit" }
-        default { return "" }
-    }
+    return (Get-MenuCommand $sel)
 }
 
 $profilePassword = Get-Password
@@ -376,6 +367,10 @@ while ($true) {
     $line = $line.Trim()
     if ($line.Length -eq 0) { continue }
     Write-Log ("ВВОД: " + $line)
+    if ($line -match '^\d+$') {
+        $line = Get-MenuCommand $line
+        if (-not $line) { Write-Host "Нет такого пункта" -ForegroundColor Yellow; continue }
+    }
     if ($line -eq "/menu") { $line = Show-Menu; if (-not $line) { continue } }
     if ($line -eq "/exit" -or $line -eq "/quit") { break }
     if ($line -eq "/help") { Show-Help; continue }
@@ -460,3 +455,4 @@ finally {
 # 26.49.17 (03.12.2026) — /getmodel и /menu с выбором по номеру, история команд ↑/↓.
 # 26.49.18 (03.12.2026) — /models больше не выводит сырые объекты (Show-Models -Return).
 # 26.49.19 (03.12.2026) — interrupt при выходе с таймаутом 3 с, окно закрывается быстрее.
+# 26.49.20 (03.12.2026) — единый нумерованный список команд на старте, /help и /menu; ввод номера.
