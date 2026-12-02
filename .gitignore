@@ -11,6 +11,7 @@ user-srv/auth-utf8.json
 **/pid.txt
 **/logs/
 **/Logs/
+**/*.bak
 
 # Тестовые артефакты
 **/info.json
