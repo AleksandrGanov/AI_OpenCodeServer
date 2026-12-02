@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.18 от 03.12.2026
+﻿# Версия файла: 26.49.19 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.18"
+$consoleVersion = "26.49.19"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -437,7 +437,7 @@ while ($true) {
 }
 }
 finally {
-    try { $null = Invoke-Api -Method Post -Path "/api/session/$Session/interrupt" -TimeoutSec 30 } catch { }
+    try { $null = Invoke-Api -Method Post -Path "/api/session/$Session/interrupt" -TimeoutSec 3 } catch { }
     Write-Log "выход"
 }
 
@@ -459,3 +459,4 @@ finally {
 # 26.49.16 (03.12.2026) — ввод через Read-Host: Console.ReadLine возвращал null в RDP-сессии и консоль закрывалась.
 # 26.49.17 (03.12.2026) — /getmodel и /menu с выбором по номеру, история команд ↑/↓.
 # 26.49.18 (03.12.2026) — /models больше не выводит сырые объекты (Show-Models -Return).
+# 26.49.19 (03.12.2026) — interrupt при выходе с таймаутом 3 с, окно закрывается быстрее.
