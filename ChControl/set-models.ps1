@@ -1,11 +1,11 @@
-# Версия файла: 26.49.2 от 03.12.2026
+# Версия файла: 26.49.3 от 03.12.2026
 # Название файла: set-models.ps1
 # Формирует серверный allowlist моделей для экземпляра OpenCode:
 # пишет config\opencode.json (полный конфиг провайдера + model + disabled) и перезапускает экземпляр.
 param(
     [ValidateSet("Ganov", "1cUser", "Confaster")]
     [string]$Profile = "Ganov",
-    [string[]]$Allow = @("opencode-go/deepseek-v4.1-flash", "opencode-go/deepseek-v4-pro"),
+    [string[]]$Allow = @("opencode-go/deepseek-v4.1-flash", "opencode-go/glm-5.3"),
     [string]$Default = "opencode-go/deepseek-v4.1-flash",
     [switch]$NoRestart
 )
@@ -66,3 +66,4 @@ if (-not $NoRestart) {
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — полный конфиг провайдера (settings/baseURL/headers), enabled_providers.
+# 26.49.3 (03.12.2026) — по умолчанию DeepSeek V4.1 Flash + GLM-5.3; DeepSeek V4 Pro убран.
