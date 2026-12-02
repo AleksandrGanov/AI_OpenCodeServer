@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.13 от 03.12.2026
+﻿# Версия файла: 26.49.14 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.13"
+$consoleVersion = "26.49.14"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -162,8 +162,7 @@ function Get-DefaultModel {
 # Send-Prompt: отправляет текст в сессию, ждёт завершения и возвращает текст ответа ассистента.
 function Send-Prompt {
     param([string]$SessionID, [string]$Text)
-    $short = if ($Text.Length -gt 200) { $Text.Substring(0, 200) + "..." } else { $Text }
-    Write-Log ("промпт: " + $short)
+    Write-Log ("ВОПРОС: " + $Text)
     try {
         $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = $Text }
         $null = Invoke-Api -Method Post -Path "/api/experimental/session/$SessionID/wait" -TimeoutSec 300
@@ -180,7 +179,7 @@ function Send-Prompt {
         if ($item.type -eq "text" -and $item.text) { $parts += $item.text }
     }
     $answer = ($parts -join "`n")
-    Write-Log ("ответ: " + $answer.Length + " симв.")
+    Write-Log ("ОТВЕТ: " + $answer)
     return $answer
 }
 
@@ -278,6 +277,7 @@ while ($true) {
     if ($null -eq $line) { break }
     $line = $line.Trim()
     if ($line.Length -eq 0) { continue }
+    Write-Log ("ВВОД: " + $line)
     if ($line -eq "/exit" -or $line -eq "/quit") { break }
     if ($line -eq "/help") { Show-Help; continue }
     if ($line -eq "/models" -or $line -eq "/model") { Show-Models; continue }
@@ -346,3 +346,4 @@ finally {
 # 26.49.11 (03.12.2026) — баннер с логотипом, версией консоли и сервера, профилем и моделью.
 # 26.49.12 (03.12.2026) — справка по панели, /paste и /copy для буфера обмена, пауза при фатальной ошибке.
 # 26.49.13 (03.12.2026) — баннер до создания сессии, таймаут ожидания 300 с, /interrupt, авто-прерывание при выходе.
+# 26.49.14 (03.12.2026) — в лог пишутся полный ввод и полный ответ (текст, таблицы).

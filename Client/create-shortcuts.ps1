@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.3 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: create-shortcuts.ps1
 # Создаёт ярлыки консоли OpenCode на рабочем столе текущего пользователя.
 param(
@@ -39,7 +39,7 @@ function New-Shortcut {
     $lnkPath = Join-Path $desktop "$Name.lnk"
     $lnk = $ws.CreateShortcut($lnkPath)
     $lnk.TargetPath = "powershell.exe"
-    $lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$CliPath`" -Profile $Prof"
+    $lnk.Arguments = "-NoExit -NoProfile -ExecutionPolicy Bypass -File `"$CliPath`" -Profile $Prof"
     $lnk.WorkingDirectory = Split-Path $CliPath
     $lnk.IconLocation = "powershell.exe,0"
     $lnk.WindowStyle = 1
@@ -61,3 +61,4 @@ Write-Log "готово"
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — путь по умолчанию исправлен на H:\1CLink\CLI.
 # 26.49.3 (03.12.2026) — логирование в H:\1CLink\CLI\Logs.
+# 26.49.4 (03.12.2026) — ярлык запускает PowerShell с -NoExit: окно остаётся после выхода.
