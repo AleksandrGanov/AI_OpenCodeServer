@@ -1,0 +1,20 @@
+# Секреты и локальные данные — в репозиторий не попадают
+user-srv/password.txt
+user-srv/auth-utf8.json
+**/password.txt
+**/auth*.json
+
+# База сессий и служебные файлы OpenCode
+user-srv/opencode.db
+user-srv/opencode.db-shm
+user-srv/opencode.db-wal
+user-srv/pid.txt
+user-srv/logs/
+
+# Тестовые артефакты
+user-srv/info.json
+user-srv/providers.json
+user-srv/test-reply.txt
+
+# Логи
+*.log
