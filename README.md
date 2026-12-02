@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.5 от 03.12.2026 -->
+<!-- Версия файла: 26.49.7 от 03.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -65,22 +65,33 @@ powershell -File C:\OpenCode\ChControl\opencode-control.ps1 -Action restart -Pro
 ## Подключение с сервера 1С
 
 CLI OpenCode требует ConPTY (Windows 10 1809+ / Server 2019+), на Server 2012 R2 не запускается.
-Для 2012 R2 используется собственный консольный клиент:
+Для 2012 R2 используется собственный консольный клиент (один файл на всех):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\client\opencode-console.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File H:\1СLink\CLI\opencode-console.ps1 -Profile Ganov
 ```
 
-Параметры:
+Профили: `Ganov` (4097), `1cUser` (4098), `Confaster` (4099).
+При первом запуске клиент спрашивает код профиля и сохраняет его зашифрованным DPAPI
+в `%LOCALAPPDATA%\OpenCode\secrets\<профиль>.cred`; дальше не спрашивает.
+Сменить код: запустить с `-Reset`.
 
-- `-ServerUrl` — по умолчанию `http://192.168.1.69:4097`;
-- `-PasswordFile` — по умолчанию `C:\OpenCode\Users\Ganov\password.txt`;
-- `-Model` — по умолчанию `opencode-go/deepseek-v4.1-flash`;
-- `-Prompt` — разовый запрос без интерактивного режима.
+Параметры: `-Profile`, `-ServerUrl`, `-Model`, `-Prompt`.
+Отладочные: `-Password`, `-PasswordFile` (не хранить в папке утилиты).
 
 Команды: `/new`, `/model provider/model`, `/id`, `/help`, `/exit`.
 Клиент работает через HTTP API: сессия → промпт → ожидание → ответ, без ConPTY.
-Для программиста — свой экземпляр на 4098, свой пароль, своя база и конфиг.
+
+## Ярлыки
+
+`create-shortcuts.ps1` создаёт на рабочем столе текущего пользователя ярлык консоли:
+
+```powershell
+powershell -File H:\1СLink\CLI\create-shortcuts.ps1 -Profile Ganov
+powershell -File H:\1СLink\CLI\create-shortcuts.ps1 -Profile 1cUser
+```
+
+Запускать в соответствующей RDP-сессии: у каждого пользователя свой ярлык и свой код.
 
 ## Безопасность
 
@@ -99,6 +110,11 @@ Confaster не умеет протокол сессий OpenCode, поэтому
 Инструкции агента — в `Users/Confaster/AGENTS.md`: ссылка на BaseRules.md и перечень
 неприменяемых пунктов.
 
+Confaster у каждого пользователя свой: отдельный процесс в его RDP-сессии, свои настройки
+и чат; другой пользователь их не видит. Общая только модель через экземпляр 4099 —
+шим изолирует сессии по пользователю/токену. В поле API key Confaster вводится токен шима,
+а не пароль OpenCode.
+
 ## Связанные документы
 
 - `C:\YandexDisk\Книги, Материалы\AIStorage\BaseRules.md` — базовые правила.
@@ -115,3 +131,4 @@ Confaster не умеет протокол сессий OpenCode, поэтому
 26.49.2 (03.12.2026) — добавлен экземпляр `1Cuser` на 4098; профили по портам, общие шаблоны ignore для баз, логов и pid.
 26.49.3 (03.12.2026) — добавлен консольный клиент для Server 2012 R2 (HTTP API, без ConPTY).
 26.49.5 (03.12.2026) — структура `Users` (Ganov, 1cUser, Confaster), утилита контроля `ChControl`, задачи автозапуска.
+26.49.7 (03.12.2026) — профили и DPAPI-хранение кода в консоли, ярлыки, разграничение Confaster по пользователям.

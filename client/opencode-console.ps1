@@ -1,16 +1,25 @@
-﻿# Версия файла: 26.49.3 от 03.12.2026
+﻿# Версия файла: 26.49.6 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
+# Код профиля хранится зашифрованным DPAPI в %LOCALAPPDATA%\OpenCode\secrets\<профиль>.cred.
 param(
-    [string]$ServerUrl = "http://192.168.1.69:4097",
-    [string]$PasswordFile = "C:\OpenCode\user-srv\password.txt",
+    [ValidateSet("Ganov", "1cUser", "Confaster")]
+    [string]$Profile = "Ganov",
+    [string]$ServerUrl = "",
+    [string]$PasswordFile = "",
+    [string]$Password = "",
     [string]$Model = "opencode-go/deepseek-v4.1-flash",
     [string]$Session = "",
-    [string]$Prompt = ""
+    [string]$Prompt = "",
+    [switch]$Reset
 )
 
 $ErrorActionPreference = "Stop"
+$profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
+if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
+$credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
+$credFile = Join-Path $credDir "$Profile.cred"
 try { chcp 65001 | Out-Null } catch { }
 try {
     [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -18,12 +27,32 @@ try {
     $OutputEncoding = [Text.Encoding]::UTF8
 } catch { }
 
-# Get-AuthHeader: собирает Basic-заголовок из фиксированного логина opencode и пароля из файла.
+# Get-Password: возвращает код профиля. Приоритет: -Password, -PasswordFile,
+# сохранённый DPAPI-файл %LOCALAPPDATA%\OpenCode\secrets\<профиль>.cred, затем запрос и сохранение.
+function Get-Password {
+    if ($Password) { return $Password }
+    if ($PasswordFile) {
+        if (-not (Test-Path $PasswordFile)) { throw "Не найден файл пароля: $PasswordFile" }
+        return (Get-Content $PasswordFile -Raw).Trim()
+    }
+    if (-not $Reset -and (Test-Path $credFile)) {
+        $sec = (Get-Content $credFile -Raw).Trim() | ConvertTo-SecureString
+        $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+        try { return [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr) }
+        finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    }
+    $sec = Read-Host "Введите код для профиля $Profile" -AsSecureString
+    New-Item -ItemType Directory -Force -Path $credDir | Out-Null
+    Set-Content -Path $credFile -Value ($sec | ConvertFrom-SecureString) -Encoding ASCII -NoNewline
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+    try { return [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+}
+
+# Get-AuthHeader: собирает Basic-заголовок из фиксированного логина opencode и кода профиля.
 function Get-AuthHeader {
-    param([string]$File)
-    if (-not (Test-Path $File)) { throw "Не найден файл пароля: $File" }
-    $pw = (Get-Content $File -Raw).Trim()
-    $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))
+    param([string]$Pw)
+    $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$Pw"))
     return @{ Authorization = "Basic $b64" }
 }
 
@@ -75,7 +104,8 @@ function Show-Help {
     Write-Host "Команды: /new — новая сессия; /model provider/model — сменить модель; /id — ID сессии; /help; /exit"
 }
 
-$script:Headers = Get-AuthHeader -File $PasswordFile
+$profilePassword = Get-Password
+$script:Headers = Get-AuthHeader -Pw $profilePassword
 if (-not $Session) { $Session = New-Session }
 
 if ($Prompt) {
@@ -128,3 +158,4 @@ while ($true) {
 #
 # Лог изменений:
 # 26.49.3 (03.12.2026) — первая версия: сессии, промпты, команды, UTF-8, режим -Prompt.
+# 26.49.6 (03.12.2026) — профили Ganov/1cUser/Confaster, DPAPI-хранение кода, -Reset.
