@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.17 от 03.12.2026
+﻿# Версия файла: 26.49.18 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.17"
+$consoleVersion = "26.49.18"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -141,20 +141,21 @@ function Get-Models {
     return @($r.data | Where-Object { $_.type -eq "chat" -and $_.enabled -ne $false })
 }
 
-# Show-Models: печатает нумерованный список доступных моделей.
+# Show-Models: печатает нумерованный список доступных моделей; с -Return возвращает массив.
 function Show-Models {
+    param([switch]$Return)
     $models = @(Get-Models)
-    if ($models.Count -eq 0) { Write-Host "Моделей нет"; return @() }
+    if ($models.Count -eq 0) { Write-Host "Моделей нет"; if ($Return) { return @() }; return }
     for ($i = 0; $i -lt $models.Count; $i++) {
         $m = $models[$i]
         Write-Host ("  {0}. {1}/{2}  {3}" -f ($i + 1), $m.providerID, $m.modelID, $m.name)
     }
-    return $models
+    if ($Return) { return $models }
 }
 
 # Select-Model: показывает модели, читает номер и возвращает provider/model или $null.
 function Select-Model {
-    $models = @(Show-Models)
+    $models = @(Show-Models -Return)
     if ($models.Count -eq 0) { return $null }
     $sel = Read-Host "Выберите номер модели"
     $n = 0
@@ -457,3 +458,4 @@ finally {
 # 26.49.15 (03.12.2026) — баннер: убрана строка профиля/адреса, модель без пометки «(сервер)».
 # 26.49.16 (03.12.2026) — ввод через Read-Host: Console.ReadLine возвращал null в RDP-сессии и консоль закрывалась.
 # 26.49.17 (03.12.2026) — /getmodel и /menu с выбором по номеру, история команд ↑/↓.
+# 26.49.18 (03.12.2026) — /models больше не выводит сырые объекты (Show-Models -Return).
