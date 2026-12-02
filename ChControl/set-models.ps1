@@ -1,11 +1,11 @@
-# Версия файла: 26.49.1 от 03.12.2026
+# Версия файла: 26.49.2 от 03.12.2026
 # Название файла: set-models.ps1
 # Формирует серверный allowlist моделей для экземпляра OpenCode:
-# пишет config\opencode.json (model + providers.models.disabled) и перезапускает экземпляр.
+# пишет config\opencode.json (полный конфиг провайдера + model + disabled) и перезапускает экземпляр.
 param(
     [ValidateSet("Ganov", "1cUser", "Confaster")]
     [string]$Profile = "Ganov",
-    [string[]]$Allow = @("opencode-go/deepseek-v4.1-flash"),
+    [string[]]$Allow = @("opencode-go/deepseek-v4.1-flash", "opencode-go/deepseek-v4-pro"),
     [string]$Default = "opencode-go/deepseek-v4.1-flash",
     [switch]$NoRestart
 )
@@ -22,24 +22,35 @@ $base = "http://192.168.1.69:$port"
 
 if ($Allow -notcontains $Default) { throw "Default ($Default) отсутствует в Allow" }
 
-# Читаем все чат-модели с сервера и строим overrides: всё, чего нет в Allow, disabled.
+# Полные данные провайдера: без settings.baseURL переопределение ломает вызовы модели.
+$providersData = (Invoke-RestMethod -Uri "$base/api/provider" -Headers $headers -TimeoutSec 60).data
+$p = $providersData | Where-Object { $_.id -eq "opencode-go" } | Select-Object -First 1
+if (-not $p) { throw "Провайдер opencode-go не найден" }
+
 $r = Invoke-RestMethod -Uri "$base/api/model" -Headers $headers -TimeoutSec 60
-$providers = @{}
-foreach ($m in $r.data) {
-    if ($m.type -ne "chat") { continue }
-    $key = "$($m.providerID)/$($m.modelID)"
-    if (-not $providers.ContainsKey($m.providerID)) { $providers[$m.providerID] = @{ models = @{} } }
-    $providers[$m.providerID].models[$m.modelID] = @{ disabled = ($Allow -notcontains $key) }
+$models = @($r.data | Where-Object { $_.providerID -eq "opencode-go" -and $_.type -eq "chat" })
+$overrides = @{}
+foreach ($m in $models) {
+    $key = "opencode-go/$($m.modelID)"
+    $overrides[$m.modelID] = @{ disabled = ($Allow -notcontains $key) }
 }
 
+$provider = [ordered]@{ models = $overrides }
+if ($p.name) { $provider.name = $p.name }
+if ($p.package) { $provider.package = $p.package }
+if ($p.settings) { $provider.settings = $p.settings }
+if ($p.headers) { $provider.headers = $p.headers }
+
 $config = [ordered]@{
-    '$schema'   = "https://opencode.ai/config.json"
-    model       = $Default
-    providers   = $providers
+    '$schema'           = "https://opencode.ai/config.json"
+    enabled_providers   = @("opencode-go")
+    model               = $Default
+    providers           = [ordered]@{ "opencode-go" = $provider }
 }
+
 $configPath = Join-Path $root "config\opencode.json"
 New-Item -ItemType Directory -Force -Path (Split-Path $configPath) | Out-Null
-($config | ConvertTo-Json -Depth 10) | Set-Content -Path $configPath -Encoding UTF8
+($config | ConvertTo-Json -Depth 12) | Set-Content -Path $configPath -Encoding UTF8
 Write-Host "записано: $configPath"
 Write-Host ("разрешено: " + ($Allow -join ", "))
 
@@ -48,9 +59,10 @@ if (-not $NoRestart) {
 }
 
 # Краткое описание функционала файла:
-# Серверное ограничение списка моделей: читает /api/model экземпляра, пишет
-# config\opencode.json с model по умолчанию и disabled=true для всех моделей вне Allow,
-# затем перезапускает экземпляр (кроме -NoRestart).
+# Серверное ограничение списка моделей: читает /api/provider и /api/model, пишет
+# config\opencode.json с полным конфигом opencode-go, enabled_providers, model по умолчанию
+# и disabled=true для всех моделей вне Allow; затем перезапускает экземпляр (кроме -NoRestart).
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
+# 26.49.2 (03.12.2026) — полный конфиг провайдера (settings/baseURL/headers), enabled_providers.

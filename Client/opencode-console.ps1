@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.14 от 03.12.2026
+﻿# Версия файла: 26.49.15 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.14"
+$consoleVersion = "26.49.15"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -199,7 +199,6 @@ function Show-Banner {
     Write-Host " \___/|_|   |_____|_| \_|\____\___/|____/|_____|" -ForegroundColor Cyan
     Write-Host ""
     Write-Host ("  OpenCode Console v{0}  |  Server {1}" -f $consoleVersion, $ServerVersion) -ForegroundColor White
-    Write-Host ("  Профиль: {0}  |  {1}" -f $Profile, $ServerUrl) -ForegroundColor DarkGray
     Write-Host ("  Модель: {0}" -f $displayModel) -ForegroundColor DarkGray
     Write-Host ""
 }
@@ -250,7 +249,7 @@ function Show-Help {
 $profilePassword = Get-Password
 $script:Headers = Get-AuthHeader -Pw $profilePassword
 $serverDefault = Get-DefaultModel
-$displayModel = if ($Model) { $Model } elseif ($serverDefault) { "$serverDefault (сервер)" } else { "(сервер)" }
+$displayModel = if ($Model) { $Model } elseif ($serverDefault) { $serverDefault } else { "(неизвестно)" }
 if (-not $Prompt) {
     $serverVersion = Get-ServerVersion
     Show-Banner -ServerVersion $serverVersion
@@ -347,3 +346,4 @@ finally {
 # 26.49.12 (03.12.2026) — справка по панели, /paste и /copy для буфера обмена, пауза при фатальной ошибке.
 # 26.49.13 (03.12.2026) — баннер до создания сессии, таймаут ожидания 300 с, /interrupt, авто-прерывание при выходе.
 # 26.49.14 (03.12.2026) — в лог пишутся полный ввод и полный ответ (текст, таблицы).
+# 26.49.15 (03.12.2026) — баннер: убрана строка профиля/адреса, модель без пометки «(сервер)».
