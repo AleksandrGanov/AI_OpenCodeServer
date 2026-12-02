@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.3 от 03.12.2026 -->
+<!-- Версия файла: 26.49.5 от 03.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -11,9 +11,11 @@
 
 | Путь | Назначение |
 |---|---|
-| `user-srv/` | экземпляр для консоли GANOV: порт 4097 |
-| `user-srv/start.ps1` | запуск экземпляра (пароль читается из `password.txt`) |
-| `confaster/AGENTS.md` | инструкции для агента Confaster |
+| `Users/` | папки экземпляров: `Ganov`, `1cUser`, `Confaster` |
+| `Users/<профиль>/start.ps1` | запуск экземпляра (пароль читается из `password.txt`) |
+| `Users/Confaster/AGENTS.md` | инструкции для агента Confaster |
+| `ChControl/opencode-control.ps1` | утилита контроля: status/start/stop/restart/install/migrate |
+| `client/opencode-console.ps1` | консольный клиент для Server 2012 R2 |
 | `.gitignore` | исключения: секреты, база сессий, логи, тестовые файлы |
 
 ## Экземпляры
@@ -21,9 +23,9 @@
 | Экземпляр | Порт | База и конфиг | Состояние |
 |---|---|---|---|
 | GUI OpenCode | служба | по умолчанию, каталог пользователя | отдельно, приватно |
-| `ganov` (`user-srv`) | 4097 | `C:\OpenCode\user-srv` | работает |
-| `1Cuser` | 4098 | `C:\OpenCode\1Cuser` | создан |
-| `confaster` | 4099 | `C:\OpenCode\confaster` | план (шим) |
+| `Ganov` | 4097 | `C:\OpenCode\Users\Ganov` | работает |
+| `1cUser` | 4098 | `C:\OpenCode\Users\1cUser` | работает |
+| `Confaster` | 4099 | `C:\OpenCode\Users\Confaster` | план (шим) |
 
 Логин у всех — `opencode`, пароли разные (файлы `password.txt` в папках экземпляров).
 
@@ -32,25 +34,33 @@
 
 ## Запуск
 
+Автозапуск: задачи `OpenCodeServer4097` (Ganov) и `OpenCodeServer4098` (1cUser), запуск от SYSTEM при старте машины.
+
+Ручной запуск:
+
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\user-srv\start.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\Users\Ganov\start.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\Users\1cUser\start.ps1
 ```
 
 Проверка:
 
 ```powershell
 curl.exe -s -u "opencode:<пароль>" "http://192.168.1.69:4097/api/info"
+curl.exe -s -u "opencode:<пароль>" "http://192.168.1.69:4098/api/info"
 ```
 
-Пароль хранится в `C:\OpenCode\user-srv\password.txt` и в репозиторий не попадает.
+Пароли: `C:\OpenCode\Users\<профиль>\password.txt`, в репозиторий не попадают.
 
-Экземпляр программиста:
+## Утилита контроля
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\1Cuser\start.ps1
+powershell -File C:\OpenCode\ChControl\opencode-control.ps1 -Action status
+powershell -File C:\OpenCode\ChControl\opencode-control.ps1 -Action restart -Profile Ganov
 ```
 
-Задачи планировщика: `OpenCodeServer4097` (ganov) и `OpenCodeServer4098` (1Cuser), запуск от SYSTEM.
+Действия: `status`, `start`, `stop`, `restart`, `install` (создать задачи), `migrate`.
+Для `start/stop/restart/install/migrate` нужны права администратора.
 
 ## Подключение с сервера 1С
 
@@ -64,7 +74,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\client\opencode-
 Параметры:
 
 - `-ServerUrl` — по умолчанию `http://192.168.1.69:4097`;
-- `-PasswordFile` — по умолчанию `C:\OpenCode\user-srv\password.txt`;
+- `-PasswordFile` — по умолчанию `C:\OpenCode\Users\Ganov\password.txt`;
 - `-Model` — по умолчанию `opencode-go/deepseek-v4.1-flash`;
 - `-Prompt` — разовый запрос без интерактивного режима.
 
@@ -86,7 +96,7 @@ Confaster не умеет протокол сессий OpenCode, поэтому
 шим: шим принимает `/v1/chat/completions`, создаёт сессию OpenCode с агентом `confaster`,
 отправляет промпт, ждёт ответ и возвращает его в формате OpenAI.
 
-Инструкции агента — в `confaster/AGENTS.md`: ссылка на BaseRules.md и перечень
+Инструкции агента — в `Users/Confaster/AGENTS.md`: ссылка на BaseRules.md и перечень
 неприменяемых пунктов.
 
 ## Связанные документы
@@ -104,3 +114,4 @@ Confaster не умеет протокол сессий OpenCode, поэтому
 26.49.1 (03.12.2026) — первая версия: экземпляр `user-srv` на 4097, запуск, доступ из локальной сети, исключения секретов, инструкции Confaster.
 26.49.2 (03.12.2026) — добавлен экземпляр `1Cuser` на 4098; профили по портам, общие шаблоны ignore для баз, логов и pid.
 26.49.3 (03.12.2026) — добавлен консольный клиент для Server 2012 R2 (HTTP API, без ConPTY).
+26.49.5 (03.12.2026) — структура `Users` (Ganov, 1cUser, Confaster), утилита контроля `ChControl`, задачи автозапуска.
