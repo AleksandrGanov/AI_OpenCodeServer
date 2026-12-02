@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.16 от 03.12.2026
+﻿# Версия файла: 26.49.17 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.16"
+$consoleVersion = "26.49.17"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -141,13 +141,29 @@ function Get-Models {
     return @($r.data | Where-Object { $_.type -eq "chat" -and $_.enabled -ne $false })
 }
 
-# Show-Models: печатает список доступных моделей в формате provider/model.
+# Show-Models: печатает нумерованный список доступных моделей.
 function Show-Models {
-    $models = Get-Models
-    if ($models.Count -eq 0) { Write-Host "Моделей нет"; return }
-    foreach ($m in $models) {
-        Write-Host ("{0}/{1}  {2}" -f $m.providerID, $m.modelID, $m.name)
+    $models = @(Get-Models)
+    if ($models.Count -eq 0) { Write-Host "Моделей нет"; return @() }
+    for ($i = 0; $i -lt $models.Count; $i++) {
+        $m = $models[$i]
+        Write-Host ("  {0}. {1}/{2}  {3}" -f ($i + 1), $m.providerID, $m.modelID, $m.name)
     }
+    return $models
+}
+
+# Select-Model: показывает модели, читает номер и возвращает provider/model или $null.
+function Select-Model {
+    $models = @(Show-Models)
+    if ($models.Count -eq 0) { return $null }
+    $sel = Read-Host "Выберите номер модели"
+    $n = 0
+    if ([int]::TryParse($sel, [ref]$n) -and $n -ge 1 -and $n -le $models.Count) {
+        $m = $models[$n - 1]
+        return ("{0}/{1}" -f $m.providerID, $m.modelID)
+    }
+    Write-Host "Неверный номер" -ForegroundColor Yellow
+    return $null
 }
 
 # Get-DefaultModel: возвращает модель по умолчанию с сервера в формате provider/model.
@@ -231,10 +247,13 @@ function Set-ClipboardText {
 function Show-Help {
     Write-Host @'
 Панель OpenCode. Ввод — после приглашения ">"; ответ — в этом же окне ниже.
+↑/↓ — история команд.
 Команды:
   /help                  эта справка
+  /menu                  нумерованное меню команд
   /models                список доступных моделей
-  /model provider/model  сменить модель и создать новую сессию
+  /getmodel              выбрать модель по номеру
+  /model provider/model  сменить модель напрямую
   /new                   новая сессия
   /id                    ID текущей сессии
   /paste                 отправить текст из буфера обмена
@@ -244,6 +263,86 @@ function Show-Help {
 Буфер: /paste — вставка (в том числе многострочная); /copy — копирование ответа.
 Мышью можно выделить текст и скопировать штатно (правый клик / Enter).
 '@
+}
+
+# История команд и построчный ввод с ↑/↓ (без PSReadLine).
+$script:cmdHistory = New-Object System.Collections.ArrayList
+
+# Read-LineWithHistory: читает строку посимвольно, поддерживает Backspace и историю ↑/↓.
+function Read-LineWithHistory {
+    param([string]$Prompt = "> ")
+    $line = ""
+    $histIndex = $script:cmdHistory.Count
+    $draft = ""
+    [Console]::Write($Prompt)
+    while ($true) {
+        $key = [Console]::ReadKey($true)
+        if ($key.Key -eq [ConsoleKey]::Enter) {
+            [Console]::WriteLine()
+            if ($line.Trim().Length -gt 0) {
+                $last = if ($script:cmdHistory.Count -gt 0) { $script:cmdHistory[$script:cmdHistory.Count - 1] } else { "" }
+                if ($line -ne $last) { [void]$script:cmdHistory.Add($line) }
+            }
+            return $line
+        }
+        elseif ($key.Key -eq [ConsoleKey]::Backspace) {
+            if ($line.Length -gt 0) {
+                $line = $line.Substring(0, $line.Length - 1)
+                [Console]::Write("`b `b")
+            }
+        }
+        elseif ($key.Key -eq [ConsoleKey]::UpArrow) {
+            if ($histIndex -gt 0) {
+                if ($histIndex -eq $script:cmdHistory.Count) { $draft = $line }
+                $histIndex--
+                $line = $script:cmdHistory[$histIndex]
+                [Console]::Write("`r" + (" " * 140) + "`r" + $Prompt + $line)
+            }
+        }
+        elseif ($key.Key -eq [ConsoleKey]::DownArrow) {
+            if ($histIndex -lt $script:cmdHistory.Count) {
+                $histIndex++
+                if ($histIndex -eq $script:cmdHistory.Count) { $line = $draft }
+                else { $line = $script:cmdHistory[$histIndex] }
+                [Console]::Write("`r" + (" " * 140) + "`r" + $Prompt + $line)
+            }
+        }
+        elseif ($key.Key -eq [ConsoleKey]::Escape) {
+            $line = ""
+            [Console]::Write("`r" + (" " * 140) + "`r" + $Prompt)
+        }
+        elseif ($key.KeyChar -ne [char]0) {
+            $line += $key.KeyChar
+            [Console]::Write($key.KeyChar)
+        }
+    }
+}
+
+# Show-Menu: печатает нумерованное меню и возвращает выбранную команду.
+function Show-Menu {
+    Write-Host ""
+    Write-Host "  1. /help         эта справка"
+    Write-Host "  2. /models       список доступных моделей"
+    Write-Host "  3. /getmodel     сменить модель по номеру"
+    Write-Host "  4. /new          новая сессия"
+    Write-Host "  5. /id           ID текущей сессии"
+    Write-Host "  6. /paste        отправить текст из буфера обмена"
+    Write-Host "  7. /copy         скопировать последний ответ"
+    Write-Host "  8. /interrupt    прервать текущий ответ"
+    Write-Host "  9. /exit         выход"
+    $sel = Read-Host "Выберите номер"
+    switch ($sel) {
+        "1" { return "/help" }
+        "2" { return "/models" }
+        "3" { return "/getmodel" }
+        "4" { return "/new" }
+        "5" { return "/id" }
+        "6" { return "/paste" }
+        "7" { return "/copy" }
+        "8" { return "/interrupt" }
+        "9" { return "/exit" }
+        default { return "" }
+    }
 }
 
 $profilePassword = Get-Password
@@ -271,15 +370,24 @@ $lastAnswer = ""
 
 try {
 while ($true) {
-    Write-Host "> " -NoNewline
-    $line = Read-Host
+    $line = Read-LineWithHistory -Prompt "> "
     if ($null -eq $line) { break }
     $line = $line.Trim()
     if ($line.Length -eq 0) { continue }
     Write-Log ("ВВОД: " + $line)
+    if ($line -eq "/menu") { $line = Show-Menu; if (-not $line) { continue } }
     if ($line -eq "/exit" -or $line -eq "/quit") { break }
     if ($line -eq "/help") { Show-Help; continue }
     if ($line -eq "/models" -or $line -eq "/model") { Show-Models; continue }
+    if ($line -eq "/getmodel") {
+        $sel = Select-Model
+        if ($sel) {
+            $Model = $sel
+            $Session = New-Session
+            Write-Host "Модель: $Model; новая сессия: $Session"
+        }
+        continue
+    }
     if ($line -eq "/id") { Write-Host $Session; continue }
     if ($line -eq "/paste") {
         $clip = (Get-ClipboardText)
@@ -348,3 +456,4 @@ finally {
 # 26.49.14 (03.12.2026) — в лог пишутся полный ввод и полный ответ (текст, таблицы).
 # 26.49.15 (03.12.2026) — баннер: убрана строка профиля/адреса, модель без пометки «(сервер)».
 # 26.49.16 (03.12.2026) — ввод через Read-Host: Console.ReadLine возвращал null в RDP-сессии и консоль закрывалась.
+# 26.49.17 (03.12.2026) — /getmodel и /menu с выбором по номеру, история команд ↑/↓.
