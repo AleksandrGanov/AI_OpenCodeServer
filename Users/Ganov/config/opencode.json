@@ -1,8 +1,19 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "enabled_providers": [
+    "opencode-go"
+  ],
   "model": "opencode-go/deepseek-v4.1-flash",
   "providers": {
     "opencode-go": {
+      "models": {
+        "deepseek-v4-pro": {
+          "disabled": true
+        },
+        "deepseek-v4.1-flash": {
+          "disabled": false
+        }
+      },
       "name": "OpenCode Go",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
@@ -10,48 +21,7 @@
       },
       "headers": {
         "x-opencode-org-id": "org_01M7ZQ9A1E7J13Q8GPZFDEGG1A"
-      },
-      "models": {
-        "beam-contributor": {
-          "disabled": true
-        },
-        "hy4-flash": {
-          "disabled": true
-        },
-        "step-5": {
-          "disabled": true
-        },
-        "kimi-k3.1-pro": {
-          "disabled": true
-        },
-        "deepseek-v4.1-flash": {
-          "disabled": false
-        },
-        "gemini-4-argon": {
-          "disabled": true
-        },
-        "glm-5.3-flash": {
-          "disabled": true
-        },
-        "qwen3.8-flash": {
-          "disabled": true
-        },
-        "glm-5.3": {
-          "disabled": true
-        },
-        "kimi-k3": {
-          "disabled": true
-        },
-        "qwen3.7-plus": {
-          "disabled": true
-        },
-        "deepseek-v4-pro": {
-          "disabled": false
-        }
       }
     }
-  },
-  "enabled_providers": [
-    "opencode-go"
-  ]
+  }
 }

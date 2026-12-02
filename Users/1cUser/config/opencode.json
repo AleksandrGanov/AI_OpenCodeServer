@@ -37,7 +37,7 @@
           "disabled": true
         },
         "glm-5.3": {
-          "disabled": true
+          "disabled": false
         },
         "kimi-k3": {
           "disabled": true
@@ -46,7 +46,7 @@
           "disabled": true
         },
         "deepseek-v4-pro": {
-          "disabled": false
+          "disabled": true
         }
       }
     }

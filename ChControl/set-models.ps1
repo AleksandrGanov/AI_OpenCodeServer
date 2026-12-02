@@ -1,4 +1,4 @@
-# Версия файла: 26.49.3 от 03.12.2026
+# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: set-models.ps1
 # Формирует серверный allowlist моделей для экземпляра OpenCode:
 # пишет config\opencode.json (полный конфиг провайдера + model + disabled) и перезапускает экземпляр.
@@ -50,7 +50,8 @@ $config = [ordered]@{
 
 $configPath = Join-Path $root "config\opencode.json"
 New-Item -ItemType Directory -Force -Path (Split-Path $configPath) | Out-Null
-($config | ConvertTo-Json -Depth 12) | Set-Content -Path $configPath -Encoding UTF8
+$json = $config | ConvertTo-Json -Depth 12
+[IO.File]::WriteAllText($configPath, $json, (New-Object Text.UTF8Encoding($false)))
 Write-Host "записано: $configPath"
 Write-Host ("разрешено: " + ($Allow -join ", "))
 
@@ -66,4 +67,5 @@ if (-not $NoRestart) {
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — полный конфиг провайдера (settings/baseURL/headers), enabled_providers.
+# 26.49.4 (03.12.2026) — запись JSON без BOM; иначе сервер не перечитывает конфиг.
 # 26.49.3 (03.12.2026) — по умолчанию DeepSeek V4.1 Flash + GLM-5.3; DeepSeek V4 Pro убран.
