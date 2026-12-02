@@ -1,10 +1,10 @@
-﻿# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 03.12.2026
 # Название файла: create-shortcuts.ps1
 # Создаёт ярлыки консоли OpenCode на рабочем столе текущего пользователя.
 param(
     [ValidateSet("Ganov", "1cUser", "All")]
     [string]$Profile = "Ganov",
-    [string]$CliPath = "H:\1СLink\CLI\opencode-console.ps1"
+    [string]$CliPath = "H:\1CLink\CLI\opencode-console.ps1"
 )
 
 $ErrorActionPreference = "Stop"
@@ -32,3 +32,7 @@ if ($Profile -eq "All" -or $Profile -eq "1cUser") { New-Shortcut -Name "OpenCode
 # Краткое описание функционала файла:
 # Создаёт на рабочем столе ярлыки запуска консольного клиента OpenCode для профилей
 # Ganov и 1cUser; при первом запуске клиент спросит код и сохранит его через DPAPI.
+#
+# Лог изменений:
+# 26.49.1 (03.12.2026) — первая версия.
+# 26.49.2 (03.12.2026) — путь по умолчанию исправлен на H:\1CLink\CLI.

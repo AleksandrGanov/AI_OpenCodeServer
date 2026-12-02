@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.7 от 03.12.2026 -->
+<!-- Версия файла: 26.49.8 от 03.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -68,7 +68,7 @@ CLI OpenCode требует ConPTY (Windows 10 1809+ / Server 2019+), на Serve
 Для 2012 R2 используется собственный консольный клиент (один файл на всех):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File H:\1СLink\CLI\opencode-console.ps1 -Profile Ganov
+powershell -NoProfile -ExecutionPolicy Bypass -File H:\1CLink\CLI\opencode-console.ps1 -Profile Ganov
 ```
 
 Профили: `Ganov` (4097), `1cUser` (4098), `Confaster` (4099).
@@ -87,8 +87,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File H:\1СLink\CLI\opencode-cons
 `create-shortcuts.ps1` создаёт на рабочем столе текущего пользователя ярлык консоли:
 
 ```powershell
-powershell -File H:\1СLink\CLI\create-shortcuts.ps1 -Profile Ganov
-powershell -File H:\1СLink\CLI\create-shortcuts.ps1 -Profile 1cUser
+powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile Ganov
+powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser
 ```
 
 Запускать в соответствующей RDP-сессии: у каждого пользователя свой ярлык и свой код.
@@ -132,3 +132,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.3 (03.12.2026) — добавлен консольный клиент для Server 2012 R2 (HTTP API, без ConPTY).
 26.49.5 (03.12.2026) — структура `Users` (Ganov, 1cUser, Confaster), утилита контроля `ChControl`, задачи автозапуска.
 26.49.7 (03.12.2026) — профили и DPAPI-хранение кода в консоли, ярлыки, разграничение Confaster по пользователям.
+26.49.8 (03.12.2026) — путь CLI исправлен на H:\1CLink\CLI (латинская C).
