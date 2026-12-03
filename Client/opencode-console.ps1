@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.42 от 03.12.2026
+﻿# Версия файла: 26.49.43 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.42"
+$consoleVersion = "26.49.43"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -488,15 +488,14 @@ function Set-ClipboardText {
 
 # Единый нумерованный список команд для старта, /help и /menu.
 $script:menuItems = @(
-    @{ N = 1;  Cmd = "/help";      Text = "/help       эта справка" },
-    @{ N = 2;  Cmd = "/models";    Text = "/models     список моделей" },
-    @{ N = 3;  Cmd = "/getmodel";  Text = "/getmodel   выбрать модель по номеру" },
-    @{ N = 4;  Cmd = "/new";       Text = "/new        новая сессия" },
-    @{ N = 5;  Cmd = "/interrupt"; Text = "/interrupt  прервать текущий ответ" },
-    @{ N = 6;  Cmd = "/pipeline";  Text = "/pipeline   запустить конвейер обновлений" },
-    @{ N = 7;  Cmd = "/exm";       Text = "/exm        выход из меню" },
-    @{ N = 8;  Cmd = "/clear";     Text = "/clear      очистить экран" },
-    @{ N = 9;  Cmd = "/exit";      Text = "/exit       выход из консоли" }
+    @{ N = 1; Cmd = "/help";     Text = "/help       справка" },
+    @{ N = 2; Cmd = "/models";   Text = "/models     список моделей" },
+    @{ N = 3; Cmd = "/getmodel"; Text = "/getmodel   выбрать модель по номеру" },
+    @{ N = 4; Cmd = "/exm";      Text = "/exm        выход из меню" },
+    @{ N = 5; Cmd = "/clear";    Text = "/clear      очистить экран" },
+    @{ N = 6; Cmd = "/pipeline"; Text = "/pipeline   запустить конвейер обновлений" },
+    @{ N = 7; Cmd = "/new";      Text = "/new        новая сессия" },
+    @{ N = 8; Cmd = "/exit";     Text = "/exit       выход" }
 )
 $script:menuMode = $false
 
@@ -783,3 +782,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.40 (03.12.2026) — /clear добавлен в список; подсказки под списком убраны.
 # 26.49.41 (03.12.2026) — из списка убраны /id, /paste, /copy.
 # 26.49.42 (03.12.2026) — /exit внизу списка и закрывает окно, как крестик.
+# 26.49.43 (03.12.2026) — список меню: 8 пунктов в заданном порядке.
