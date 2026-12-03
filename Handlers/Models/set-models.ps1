@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.5 от 04.12.2026
+﻿# Версия файла: 26.49.6 от 04.12.2026
 # Название файла: set-models.ps1
 # Формирует серверный allowlist моделей для экземпляра OpenCode:
 # пишет config\opencode.json (полный конфиг провайдера + model + disabled) и перезапускает экземпляр.
@@ -11,7 +11,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$root = "C:\AI_Work\OpenCode\Users\$Profile"
+$root = "C:\AI_Work\1CLink\Users\$Profile"
 $port = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }[$Profile]
 $pwFile = Join-Path $root "password.txt"
 if (-not (Test-Path $pwFile)) { throw "Не найден пароль: $pwFile" }
@@ -56,7 +56,7 @@ Write-Host "записано: $configPath"
 Write-Host ("разрешено: " + ($Allow -join ", "))
 
 if (-not $NoRestart) {
-    & "C:\AI_Work\OpenCode\Handlers\VerControl\opencode-control.ps1" -Action restart -Profile $Profile
+    & "C:\AI_Work\1CLink\Handlers\VerControl\opencode-control.ps1" -Action restart -Profile $Profile
 }
 
 # Краткое описание функционала файла:
@@ -70,3 +70,4 @@ if (-not $NoRestart) {
 # 26.49.4 (03.12.2026) — запись JSON без BOM; иначе сервер не перечитывает конфиг.
 # 26.49.3 (03.12.2026) — по умолчанию DeepSeek V4.1 Flash + GLM-5.3; DeepSeek V4 Pro убран.
 # 26.49.5 (04.12.2026) - вызов opencode-control.ps1 из Handlers\VerControl.
+# 26.49.6 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.

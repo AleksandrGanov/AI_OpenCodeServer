@@ -1,10 +1,10 @@
-﻿# Версия файла: 26.49.12 от 04.12.2026
+﻿# Версия файла: 26.49.13 от 04.12.2026
 # Название файла: updater.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
 
 $ErrorActionPreference = "Continue"
-$root = "C:\AI_Work\OpenCode\Handlers"
+$root = "C:\AI_Work\1CLink\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path (Split-Path $root) "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -58,12 +58,12 @@ function Update-Repo {
 if (-not $Message) { $Message = "OpenCodeServer update " + (Get-Date).ToString("yyyy-MM-dd HH:mm") }
 Write-Log ("старт ocupd: " + $Message)
 
-$openCode = "C:\AI_Work\OpenCode"
+$openCode = "C:\AI_Work\1CLink"
 $server = "\\server\1CLink"
 $cliSrc = Join-Path $openCode "Client"
 $cliDst = Join-Path $server "CLI"
 
-# 1. Репозиторий C:\AI_Work\OpenCode (AI_OpenCodeServer).
+# 1. Репозиторий C:\AI_Work\1CLink (AI_OpenCodeServer).
 Update-Repo -Path $openCode -Msg $Message
 
 # 2. Выкладка клиентских файлов на сервер.
@@ -93,7 +93,7 @@ Write-Log "готово"
 Write-Host "ocupd: готово"
 
 # Краткое описание функционала файла:
-# Конвейер обновления OpenCode: коммит и push C:\AI_Work\OpenCode, копирование клиентских файлов
+# Конвейер обновления OpenCode: коммит и push C:\AI_Work\1CLink, копирование клиентских файлов
 # в \\server\1CLink\CLI, коммит и push серверного репозитория, запуск ocrst.
 #
 # Лог изменений:
@@ -108,4 +108,5 @@ Write-Host "ocupd: готово"
 # 26.49.9 (03.12.2026) — UserManual.md не копируется на сервер 1С.
 # 26.49.10 (03.12.2026) — копирование show-code.ps1.
 # 26.49.11 (04.12.2026) — файл переименован в updater.ps1; ocupd.cmd вызывает updater.ps1; исправлен перенос строки перед if (Test-Path $ocrst).
-# 26.49.12 (04.12.2026) - логи перенесены в C:\AI_Work\OpenCode\Logs.
+# 26.49.12 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
+# 26.49.13 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.

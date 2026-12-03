@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.3 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 04.12.2026
 # Название файла: install-ocrst-watcher.ps1
 # Один раз создаёт задачу OpenCodeRestartWatcher (SYSTEM, при старте), чтобы ocrst работал без UAC.
 $ErrorActionPreference = "Stop"
@@ -10,7 +10,7 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\AI_Work\OpenCode\Handlers\Restart\ocrst-watch.cmd`""
+$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\AI_Work\1CLink\Handlers\Restart\ocrst-watch.cmd`""
 $trigger = New-ScheduledTaskTrigger -AtStartup
 $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
@@ -37,3 +37,4 @@ Write-Host "OpenCodeRestartWatcher создан и запущен. ocrst раб�
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — действие задачи указывает на Handlers\Restart\ocrst-watch.cmd.
 # 26.49.3 (03.12.2026) — установщик не останавливает сам себя (фильтр по ocrst-watch.ps1/cmd).
+# 26.49.4 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.

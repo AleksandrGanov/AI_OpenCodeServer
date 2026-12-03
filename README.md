@@ -1,4 +1,4 @@
-﻿<!-- Версия файла: 26.49.20 от 04.12.2026 -->
+﻿<!-- Версия файла: 26.49.21 от 04.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -28,9 +28,9 @@
 | Экземпляр | Порт (внутренний) | Публичный порт | База и конфиг |
 |---|---|---|---|
 | GUI OpenCode | служба | — | по умолчанию, каталог пользователя |
-| `Ganov` | 5097 | 4097 | `C:\AI_Work\OpenCode\Users\Ganov` |
-| `1cUser` | 5098 | 4098 | `C:\AI_Work\OpenCode\Users\1cUser` |
-| `Confaster` | 5099 | 4099 | `C:\AI_Work\OpenCode\Users\Confaster` |
+| `Ganov` | 5097 | 4097 | `C:\AI_Work\1CLink\Users\Ganov` |
+| `1cUser` | 5098 | 4098 | `C:\AI_Work\1CLink\Users\1cUser` |
+| `Confaster` | 5099 | 4099 | `C:\AI_Work\1CLink\Users\Confaster` |
 
 Экземпляры слушают только `127.0.0.1`; снаружи доступны публичные порты привратника
 `OCGuard` (4097/4098), шим Confaster (4099), который проверяет запросы и проксирует их на 5097/5098/5099.
@@ -47,8 +47,8 @@
 Ручной запуск:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\OpenCode\Users\Ganov\start.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\OpenCode\Users\1cUser\start.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\1CLink\Users\Ganov\start.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\1CLink\Users\1cUser\start.ps1
 ```
 
 Проверка:
@@ -58,13 +58,13 @@ curl.exe -s -u "opencode:<пароль>" "http://192.168.1.69:4097/api/info"
 curl.exe -s -u "opencode:<пароль>" "http://192.168.1.69:4098/api/info"
 ```
 
-Пароли: `C:\AI_Work\OpenCode\Users\<профиль>\password.txt`, в репозиторий не попадают.
+Пароли: `C:\AI_Work\1CLink\Users\<профиль>\password.txt`, в репозиторий не попадают.
 
 ## Утилита контроля
 
 ```powershell
-powershell -File C:\AI_Work\OpenCode\Handlers\VerControl\opencode-control.ps1 -Action status
-powershell -File C:\AI_Work\OpenCode\Handlers\VerControl\opencode-control.ps1 -Action restart -Profile Ganov
+powershell -File C:\AI_Work\1CLink\Handlers\VerControl\opencode-control.ps1 -Action status
+powershell -File C:\AI_Work\1CLink\Handlers\VerControl\opencode-control.ps1 -Action restart -Profile Ganov
 ```
 
 Действия: `status`, `start`, `stop`, `restart`, `install` (создать задачи), `migrate`.
@@ -72,15 +72,15 @@ powershell -File C:\AI_Work\OpenCode\Handlers\VerControl\opencode-control.ps1 -A
 
 ## ocrst
 
-`C:\AI_Work\OpenCode\Handlers\Restart\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
+`C:\AI_Work\1CLink\Handlers\Restart\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
 серверов OpenCode: останавливает задачи, убивает все `opencode-cli` кроме GUI-службы,
 запускает 5097/5098/5099 и проверяет число моделей. Запускается с UAC.
-Лог: `C:\AI_Work\OpenCode\Logs\yyyyMMdd.log` (строки `[ocrst]`).
+Лог: `C:\AI_Work\1CLink\Logs\yyyyMMdd.log` (строки `[ocrst]`).
 
 Чтобы `ocrst` не требовал UAC, один раз от администратора:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\OpenCode\Handlers\Restart\install-ocrst-watcher.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\1CLink\Handlers\Restart\install-ocrst-watcher.ps1
 ```
 
 Создаётся задача `OpenCodeRestartWatcher` от SYSTEM при старте машины. Наблюдатель проверяет
@@ -88,14 +88,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\OpenCode\Handlers
 
 ## ocupd — конвейер обновления
 
-`C:\AI_Work\OpenCode\Handlers\Update\ocupd.cmd` (запускает `updater.ps1`) — одна команда на весь цикл:
+`C:\AI_Work\1CLink\Handlers\Update\ocupd.cmd` (запускает `updater.ps1`) — одна команда на весь цикл:
 
-1. `git add/commit/push` в `C:\AI_Work\OpenCode` (AI_OpenCodeServer);
+1. `git add/commit/push` в `C:\AI_Work\1CLink` (AI_OpenCodeServer);
 2. копирование `Client` в `\\server\1CLink\CLI`;
 3. `git add/commit/push` в `\\server\1CLink` (AI_1CLinkServer);
 4. `ocrst` — перезапуск серверов и проверка моделей.
 
-Лог: `C:\AI_Work\OpenCode\Logs\yyyyMMdd.log` (строки `[ocupd]`).
+Лог: `C:\AI_Work\1CLink\Logs\yyyyMMdd.log` (строки `[ocupd]`).
 
 ## Привратник OCGguard
 
@@ -108,7 +108,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\OpenCode\Handlers
 Установка задачи (один раз, от администратора):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\OpenCode\Handlers\ОCGuard\install-ocguard-task.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\1CLink\Handlers\ОCGuard\install-ocguard-task.ps1
 ```
 
 Конвейер из консоли: команда `/pipeline` → `POST /guard/pipeline` → `ocupd` на сервере.
@@ -149,7 +149,7 @@ powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser
 Все пользователи пишут в один дневной файл: `H:\1CLink\CLI\Logs\yyyyMMdd_log.txt`.
 Хранятся 30 дней, более старые удаляются автоматически.
 
-Служебные утилиты сервера пишут в общий лог `C:\AI_Work\OpenCode\Logs\yyyyMMdd.log`
+Служебные утилиты сервера пишут в общий лог `C:\AI_Work\1CLink\Logs\yyyyMMdd.log`
 с метками источника: `[ocrst]`, `[watch]`, `[ocupd]`, `[guard_4097]`, `[guard_4098]`,
 `[guard_4099]`. Хранение — 30 дней.
 Пишутся: старт, профиль, сервер, код (источник, без значения), сессия, первые 200 символов
@@ -205,7 +205,8 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.14 (03.12.2026) — ocrst через наблюдатель restart.request, без UAC и прав на задачу.
 26.49.15 (03.12.2026) — структура ChControl (Commands/Rules/Models/Logs), привратник OCGguard, внутренние порты 5097-5099.
 26.49.16 (04.12.2026) - Handler переименована в Handlers; ocrst-watch 26.49.7 проверяет версию приложения, обновляет start.ps1 и перезапускает экземпляры.
-26.49.17 (04.12.2026) - перенос C:\OpenCode в C:\AI_Work\OpenCode; задачи пересозданы на новых путях, OCGuard-start.cmd использует %~dp0.
+26.49.17 (04.12.2026) - перенос C:\OpenCode в C:\AI_Work\1CLink; задачи пересозданы на новых путях, OCGuard-start.cmd использует %~dp0.
 26.49.18 (04.12.2026) - ocupd.ps1 переименован в updater.ps1, ocupd.cmd обновлён; путь конвейера у привратника исправлен на Handlers\Update.
-26.49.19 (04.12.2026) - общий каталог логов перенесён из Handlers\Logs в C:\AI_Work\OpenCode\Logs.
+26.49.19 (04.12.2026) - общий каталог логов перенесён из Handlers\Logs в C:\AI_Work\1CLink\Logs.
 26.49.20 (04.12.2026) - AppVersion.txt и opencode-control.ps1 перенесены в Handlers\VerControl; ссылки обновлены.
+26.49.21 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.

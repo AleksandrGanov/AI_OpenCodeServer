@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.7 от 04.12.2026
+﻿# Версия файла: 26.49.8 от 04.12.2026
 # Название файла: opencode-control.ps1
 # Управление экземплярами OpenCode: статус, старт, стоп, перезапуск, установка задач, миграция папок.
 param(
@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
-$root = "C:\AI_Work\OpenCode"
+$root = "C:\AI_Work\1CLink"
 $users = Join-Path $root "Users"
 
 $profiles = @(
@@ -39,7 +39,7 @@ function Get-PortProcess {
     return $null
 }
 
-# Get-ProfilePath: путь экземпляра внутри C:\AI_Work\OpenCode\Users.
+# Get-ProfilePath: путь экземпляра внутри C:\AI_Work\1CLink\Users.
 function Get-ProfilePath {
     param($P)
     return (Join-Path $users $P.Name)
@@ -180,5 +180,6 @@ switch ($Action) {
 
 # Краткое описание функционала файла:
 # Утилита контроля OpenCode Server: status/start/stop/restart экземпляров по портам и задачам,
-# установка задач автозапуска от SYSTEM, миграция папок Ganov/1cUser в C:\AI_Work\OpenCode\Users.
+# установка задач автозапуска от SYSTEM, миграция папок Ganov/1cUser в C:\AI_Work\1CLink\Users.
 # 26.49.7 (04.12.2026) - файл перенесён в Handlers\VerControl; пути к Users не изменились.
+# 26.49.8 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.

@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 04.12.2026
 # Название файла: install-shim-task.ps1
 # Создаёт задачу ConfasterShim (SYSTEM, при старте), слушает 4099.
 $ErrorActionPreference = "Stop"
@@ -10,7 +10,7 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$script = "C:\AI_Work\OpenCode\Handlers\Shim\Shim.ps1"
+$script = "C:\AI_Work\1CLink\Handlers\Shim\Shim.ps1"
 if (-not (Test-Path $script)) { Write-Host "Не найден $script" -ForegroundColor Red; exit 1 }
 
 try { Stop-ScheduledTask -TaskName "ConfasterShim" -ErrorAction SilentlyContinue } catch { }
@@ -37,3 +37,4 @@ Write-Host "Задача ConfasterShim создана и запущена (по�
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
+# 26.49.2 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.

@@ -1,10 +1,10 @@
-﻿# Версия файла: 26.49.10 от 04.12.2026
+﻿# Версия файла: 26.49.11 от 04.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
 
 $ErrorActionPreference = "Continue"
-$root = "C:\AI_Work\OpenCode\Handlers"
+$root = "C:\AI_Work\1CLink\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Restart" }
 $logDir = Join-Path (Split-Path $root) "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -83,7 +83,7 @@ $profiles = @(
     @{ Name = "Confaster"; Port = 5099 }
 )
 foreach ($pr in $profiles) {
-    $pwFile = "C:\AI_Work\OpenCode\Users\$($pr.Name)\password.txt"
+    $pwFile = "C:\AI_Work\1CLink\Users\$($pr.Name)\password.txt"
     if (-not (Test-Path $pwFile)) { continue }
     $pw = (Get-Content $pwFile -Raw).Trim()
     $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))
@@ -119,5 +119,6 @@ Start-Sleep -Seconds 2
 # 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst], хранение 30 дней.
 # 26.49.7 (03.12.2026) — проверка моделей также для Confaster (5099).
 # 26.49.8 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
-# 26.49.9 (04.12.2026) - логи перенесены в C:\AI_Work\OpenCode\Logs.
+# 26.49.9 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
 # 26.49.10 (04.12.2026) - запасной путь базы указывает на Handlers\Restart (запуск через scriptblock).
+# 26.49.11 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
