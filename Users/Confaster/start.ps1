@@ -3,6 +3,7 @@
 # Запуск экземпляра OpenCode Confaster на 127.0.0.1:5099 (внутренний порт за привратником).
 # Пароль читается из password.txt рядом со скриптом; в репозиторий не попадает.
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location "C:\"
 $env:OPENCODE_DB = Join-Path $root "opencode.db"
 $env:OPENCODE_CONFIG_DIR = Join-Path $root "config"
 $env:OPENCODE_SERVER_PASSWORD = (Get-Content (Join-Path $root "password.txt") -Raw).Trim()

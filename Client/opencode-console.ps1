@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.35 от 03.12.2026
+﻿# Версия файла: 26.49.36 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.35"
+$consoleVersion = "26.49.36"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -348,6 +348,8 @@ function Get-TextHash {
 # и отправляет их первым сообщением сессии. Полный текст в лог не пишется.
 function Send-Rules {
     param([string]$SessionID, [string]$Caption = "загрузка правил")
+    # Правила приходят из конфигурации сервера (instructions); отдельная отправка не нужна.
+    return $true
     $rules = $null
     try {
         $r = Invoke-Api -Method Get -Path "/guard/rules"
@@ -614,21 +616,14 @@ if ($Prompt) {
 
 $rulesOk = Send-Rules -SessionID $Session
 Write-Host "Сессия: $Session"
-if ($rulesOk) { Write-Host "Правила: AGENTS.md загружены" -ForegroundColor DarkGray }
+if ($rulesOk) { Write-Host "Правила: из конфигурации сервера" -ForegroundColor DarkGray }
 Show-Help
 Write-Host ""
 $lastAnswer = ""
 
 try {
 while ($true) {
-    try {
-        $rh = Invoke-Api -Method Get -Path "/guard/rules/hash" -TimeoutSec 10
-        $serverHash = [string]$rh.data.hash
-        if ($serverHash -and $script:rulesHash -and $serverHash -ne $script:rulesHash) {
-            Write-Host "Обновление правил" -ForegroundColor Yellow
-            $null = Send-Rules -SessionID $Session -Caption "Обновление правил"
-        }
-    } catch { }
+
     $line = Read-LineWithHistory -Prompt "> "
     if ($null -eq $line) { break }
     $line = $line.Trim()
@@ -766,3 +761,4 @@ finally {
 # 26.49.33 (03.12.2026) — автоприменение правил по маркеру Rules\rules.reload.
 # 26.49.34 (03.12.2026) — правила с сервера (AGENTS.md); ocrst/переподключение сессии; /clear — очистка; история без съезда.
 # 26.49.35 (03.12.2026) — перед каждым запросом проверка хэша правил; при изменении «Обновление правил».
+# 26.49.36 (03.12.2026) — правила приходят из конфигурации сервера (instructions); отправка правил из консоли убрана.

@@ -64,5 +64,9 @@
                        "external_directory":  "deny",
                        "webfetch":  "allow",
                        "websearch":  "allow"
-                   }
+                   },
+    "instructions":  [
+                         "C:\\Users\\gaa80\\.config\\opencode\\AGENTS.md",
+                         "C:\\YandexDisk\\Книги, Материалы\\AIStorage\\BaseRules.md"
+                     ]
 }
