@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.8 от 04.12.2026
+﻿# Версия файла: 26.49.9 от 04.12.2026
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
@@ -134,7 +134,7 @@ while ($true) {
     if (Test-Path $request) {
         Remove-Item $request -Force -ErrorAction SilentlyContinue
         Write-Log "restart request"
-        Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$base\ocrst-run.cmd`"" -WindowStyle Hidden -Wait
+        Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$root\Restart\ocrst-run.cmd`"" -WindowStyle Hidden -Wait
         Write-Log "restart done"
     }
     Start-Sleep -Seconds 2
@@ -150,3 +150,4 @@ while ($true) {
 # 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [watch].
 # 26.49.4 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.8 (04.12.2026) - логи перенесены в C:\AI_Work\OpenCode\Logs.
+# 26.49.9 (04.12.2026) - restart.request запускает ocrst-run.cmd по явному пути (без пустого $PSScriptRoot).
