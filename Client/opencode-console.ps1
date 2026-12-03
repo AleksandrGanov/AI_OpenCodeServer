@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.28 от 03.12.2026
+﻿# Версия файла: 26.49.29 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.28"
+$consoleVersion = "26.49.29"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -146,6 +146,76 @@ function Install-CloseCountdown {
     catch { Write-Log ("перехват закрытия окна: " + $_.Exception.Message) "ERROR" }
 }
 if (-not $Prompt) { Install-CloseCountdown -Seconds 3 }
+
+# Настройки окна консоли: одинаковый размер и шрифт у всех пользователей.
+# Размер подгоняется под физический экран; шрифт ставится через Win32 API.
+$script:ConsoleFontSource = @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class OCConsoleFont
+{
+    [StructLayout(LayoutKind.Sequential)]
+    public struct COORD { public short X; public short Y; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct CONSOLE_FONT_INFO_EX
+    {
+        public uint cbSize;
+        public uint nFont;
+        public COORD dwFontSize;
+        public int FontFamily;
+        public int FontWeight;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string FaceName;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetStdHandle(int nStdHandle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetCurrentConsoleFontEx(IntPtr hConsoleOutput, bool bMaximumWindow, ref CONSOLE_FONT_INFO_EX cfi);
+
+    public static bool Set(string face, short width, short height)
+    {
+        IntPtr h = GetStdHandle(-11);
+        if (h == IntPtr.Zero) return false;
+        CONSOLE_FONT_INFO_EX fi = new CONSOLE_FONT_INFO_EX();
+        fi.cbSize = (uint)Marshal.SizeOf(typeof(CONSOLE_FONT_INFO_EX));
+        fi.FaceName = face;
+        fi.dwFontSize.X = width;
+        fi.dwFontSize.Y = height;
+        fi.FontFamily = 54;
+        fi.FontWeight = 400;
+        return SetCurrentConsoleFontEx(h, false, ref fi);
+    }
+}
+'@
+
+# Set-ConsoleLayout: одинаковые окно, буфер и шрифт при каждом запуске консоли.
+function Set-ConsoleLayout {
+    param([int]$Width = 120, [int]$Height = 36, [int]$FontHeight = 18)
+    try {
+        try {
+            if (-not ("OCConsoleFont" -as [type])) {
+                Add-Type -TypeDefinition $script:ConsoleFontSource -Language CSharp -ErrorAction Stop
+            }
+            $fw = [int16][Math]::Round($FontHeight / 2)
+            $ok = [OCConsoleFont]::Set("Consolas", $fw, [int16]$FontHeight)
+            if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", $fw, [int16]$FontHeight) }
+        } catch { }
+        $raw = $host.UI.RawUI
+        $max = $raw.MaxPhysicalWindowSize
+        $w = [Math]::Max(80, [Math]::Min($Width, [int]$max.Width))
+        $h = [Math]::Max(25, [Math]::Min($Height, [int]$max.Height))
+        try { $raw.BufferSize = New-Object Management.Automation.Host.Size($w, 3000) } catch { }
+        try { $raw.WindowSize = New-Object Management.Automation.Host.Size($w, $h) } catch { }
+        try { $raw.WindowTitle = "OpenCode Console" } catch { }
+        Write-Log ("окно: {0}x{1}, шрифт Consolas {2}" -f $w, $h, $FontHeight)
+    }
+    catch { Write-Log ("окно: " + $_.Exception.Message) "ERROR" }
+}
+if (-not $Prompt) { Set-ConsoleLayout -Width 120 -Height 36 -FontHeight 18 }
 
 # Get-Password: возвращает код профиля. Приоритет: -Password, -PasswordFile,
 # сохранённый DPAPI-файл %LOCALAPPDATA%\OpenCode\secrets\<профиль>.cred, затем запрос и сохранение.
@@ -725,3 +795,4 @@ finally {
 # 26.49.26 (03.12.2026) — ответ читается как UTF-8 (без кракозябр); уведомление 10 с через notify.ps1.
 # 26.49.27 (03.12.2026) — при старте в сессию загружается BaseRules.md с учётом п.27; команда /rules.
 # 26.49.28 (03.12.2026) — при закрытии окна крестиком показывается отсчёт «закрываюсь 3 с».
+# 26.49.29 (03.12.2026) — единые размер окна 120x36 и шрифт Consolas 18 у всех пользователей.

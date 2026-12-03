@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.16 от 03.12.2026 -->
+<!-- Версия файла: 26.49.17 от 03.12.2026 -->
 <!-- Название файла: UserManual.md -->
 
 # OpenCode Console — руководство пользователя
@@ -120,6 +120,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File H:\1CLink\CLI\install-rulesc
 ```
 
 Лог копирования: `H:\1CLink\CLI\Rules\RulesCopier.log`.
+
+## Окно и шрифт
+
+При каждом запуске консоль сама выставляет одинаковые параметры для всех пользователей:
+
+- окно 120×36 символов (если экран меньше — по размеру экрана);
+- буфер прокрутки 3000 строк;
+- шрифт Consolas 18 (если нет — Lucida Console);
+- заголовок окна `OpenCode Console`.
+
+Изменить значения по умолчанию: в `opencode-console.ps1` строка
+`Set-ConsoleLayout -Width 120 -Height 36 -FontHeight 18`.
 
 ## Логи
 
