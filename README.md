@@ -1,4 +1,4 @@
-﻿<!-- Версия файла: 26.49.17 от 04.12.2026 -->
+﻿<!-- Версия файла: 26.49.18 от 04.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -15,7 +15,8 @@
 | `Users/<профиль>/start.ps1` | запуск экземпляра (пароль читается из `password.txt`) |
 | `Users/Confaster/AGENTS.md` | инструкции для агента Confaster |
 | `Handlers/opencode-control.ps1` | утилита контроля: status/start/stop/restart/install/migrate |
-| `Handlers/Restart/` | ocrst, ocupd, установщики задач |
+| `Handlers/Restart/` | ocrst, установщики задач |
+| `Handlers/Update/` | `ocupd` — конвейер обновления (`ocupd.cmd` → `updater.ps1`) |
 | `Handlers/ОCGuard/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
 | `Handlers/Models/` | `set-models.ps1` |
 | `Handlers/Logs/` | логи ocrst, ocupd, привратника |
@@ -87,7 +88,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\OpenCode\Handlers
 
 ## ocupd — конвейер обновления
 
-`C:\AI_Work\OpenCode\Handlers\Restart\ocupd.cmd` — одна команда на весь цикл:
+`C:\AI_Work\OpenCode\Handlers\Update\ocupd.cmd` (запускает `updater.ps1`) — одна команда на весь цикл:
 
 1. `git add/commit/push` в `C:\AI_Work\OpenCode` (AI_OpenCodeServer);
 2. копирование `Client` в `\\server\1CLink\CLI`;
@@ -98,7 +99,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\OpenCode\Handlers
 
 ## Привратник OCGguard
 
-`Handlers/ОCGuard/OCGuard.ps1` слушает публичные порты 4097/4098/4099 и проксирует запросы
+`Handlers/ОCGuard/OCGuard.ps1` слушает публичные порты 4097/4098 и проксирует запросы
 в OpenCode на `127.0.0.1:5097/5098/5099`. На каждый запрос перечитывает
 `Handlers/ОCGuard/OCServerRules.md`; если промпт просит запись на диски, изменяющую команду
 или обход правил — возвращает `[server] нарушение правила «...», запрос отклонен`.
@@ -205,3 +206,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.15 (03.12.2026) — структура ChControl (Commands/Rules/Models/Logs), привратник OCGguard, внутренние порты 5097-5099.
 26.49.16 (04.12.2026) - Handler переименована в Handlers; ocrst-watch 26.49.7 проверяет версию приложения, обновляет start.ps1 и перезапускает экземпляры.
 26.49.17 (04.12.2026) - перенос C:\OpenCode в C:\AI_Work\OpenCode; задачи пересозданы на новых путях, OCGuard-start.cmd использует %~dp0.
+26.49.18 (04.12.2026) - ocupd.ps1 переименован в updater.ps1, ocupd.cmd обновлён; путь конвейера у привратника исправлен на Handlers\Update.

@@ -1,2 +1,2 @@
 @echo off
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0ocupd.ps1" %*
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0updater.ps1" %*

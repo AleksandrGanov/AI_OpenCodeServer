@@ -1,5 +1,5 @@
-﻿# Версия файла: 26.49.10 от 03.12.2026
-# Название файла: ocupd.ps1
+﻿# Версия файла: 26.49.11 от 04.12.2026
+# Название файла: updater.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
 
@@ -82,7 +82,8 @@ foreach ($file in @("opencode-console.ps1", "console-defaults.ps1", "show-code.p
 Update-Repo -Path $server -Msg $Message
 
 # 4. Перезапуск серверов через ocrst (задача OpenCodeRestart, без UAC если установлена).
-$ocrst = Join-Path (Split-Path $base) "Restart\ocrst.cmd"if (Test-Path $ocrst) {
+$ocrst = Join-Path (Split-Path $base) "Restart\ocrst.cmd"
+if (Test-Path $ocrst) {
     Write-Log "запуск ocrst"
     & $ocrst
 }
@@ -106,3 +107,4 @@ Write-Host "ocupd: готово"
 # 26.49.8 (03.12.2026) — файлы правил больше не копируются на сервер 1С.
 # 26.49.9 (03.12.2026) — UserManual.md не копируется на сервер 1С.
 # 26.49.10 (03.12.2026) — копирование show-code.ps1.
+# 26.49.11 (04.12.2026) — файл переименован в updater.ps1; ocupd.cmd вызывает updater.ps1; исправлен перенос строки перед if (Test-Path $ocrst).
