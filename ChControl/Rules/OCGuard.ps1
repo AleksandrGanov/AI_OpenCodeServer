@@ -1,0 +1,215 @@
+﻿# Версия файла: 26.49.3 от 03.12.2026
+# Название файла: OCGuard.ps1
+# Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
+param(
+    [int]$Port = 4097,
+    [int]$BackendPort = 5097,
+    [string]$ListenHost = "192.168.1.69",
+    [string]$BackendHost = "127.0.0.1",
+    [string]$RulesPath = "C:\OpenCode\ChControl\Rules\OCServerRules.md",
+    [string]$LogDir = "C:\OpenCode\ChControl\Logs",
+    [string]$Pipeline = "C:\OpenCode\ChControl\Commands\ocupd.cmd"
+)
+
+$ErrorActionPreference = "Continue"
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+$logFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$script:LogCleaned = $false
+
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [guard_<порт>];
+# файлы старше 30 дней удаляются при первой записи.
+function Write-Log {
+    param([string]$Text)
+    try {
+        Add-Content -Path $logFile -Value ("{0} [guard_{1}] {2}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Port, $Text) -Encoding UTF8
+        if (-not $script:LogCleaned) {
+            $script:LogCleaned = $true
+            Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+                Remove-Item -Force -ErrorAction SilentlyContinue
+        }
+    } catch { }
+}
+
+# Get-Rules: перечитывает OCServerRules.md; возвращает список правил с шаблонами.
+function Get-Rules {
+    $list = New-Object System.Collections.ArrayList
+    if (-not (Test-Path $RulesPath)) { return @() }
+    $current = $null
+    foreach ($line in (Get-Content -Path $RulesPath -Encoding UTF8)) {
+        if ($line -match '^###\s+(.+)$') {
+            $current = [pscustomobject]@{ Name = $Matches[1].Trim(); Patterns = New-Object System.Collections.ArrayList }
+            [void]$list.Add($current)
+        }
+        elseif ($current -and $line -match '^pattern:\s*(.+)$') {
+            [void]$current.Patterns.Add($Matches[1].Trim())
+        }
+    }
+    return $list
+}
+
+# Test-Violation: сверяет текст промпта с правилами; возвращает название нарушенного правила.
+function Test-Violation {
+    param([string]$Text, $Rules)
+    if (-not $Text) { return $null }
+    if ($Text -like "Базовые правила. Обязательны*") { return $null }
+    foreach ($rule in $Rules) {
+        foreach ($pattern in $rule.Patterns) {
+            try {
+                if ($Text -match $pattern) { return $rule.Name }
+            } catch { }
+        }
+    }
+    return $null
+}
+
+# Read-Body: читает тело запроса в байтах.
+function Read-Body {
+    param($Stream)
+    $ms = New-Object System.IO.MemoryStream
+    $Stream.CopyTo($ms)
+    return $ms.ToArray()
+}
+
+# Send-Json: отправляет JSON-ответ с заданным кодом.
+function Send-Json {
+    param($Response, [int]$Status, [string]$Json)
+    $bytes = [Text.Encoding]::UTF8.GetBytes($Json)
+    $Response.StatusCode = $Status
+    $Response.ContentType = "application/json; charset=utf-8"
+    $Response.ContentLength64 = $bytes.Length
+    $Response.OutputStream.Write($bytes, 0, $bytes.Length)
+    $Response.Close()
+}
+
+# Test-PipelineAuth: проверяет Basic-авторизацию по паролям профилей.
+function Test-PipelineAuth {
+    param([string]$Auth)
+    if (-not $Auth) { return $false }
+    foreach ($file in @(Get-ChildItem "C:\OpenCode\Users\*\password.txt" -ErrorAction SilentlyContinue)) {
+        $pw = (Get-Content $file.FullName -Raw).Trim()
+        $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))
+        if ($Auth -eq ("Basic " + $b64)) { return $true }
+    }
+    return $false
+}
+
+$listener = $null
+foreach ($prefix in @("http://${ListenHost}:$Port/", "http://+:$Port/")) {
+    try {
+        $candidate = New-Object System.Net.HttpListener
+        $candidate.Prefixes.Add($prefix)
+        $candidate.Start()
+        $listener = $candidate
+        Write-Log ("старт: $prefix -> $BackendHost`:$BackendPort")
+        break
+    } catch {
+        Write-Log ("не удалось слушать $prefix : " + $_.Exception.Message)
+    }
+}
+if (-not $listener) {
+    Write-Log "останов: нет доступного префикса"
+    exit 1
+}
+
+while ($listener.IsListening) {
+    $ctx = $null
+    try { $ctx = $listener.GetContext() } catch { break }
+    $req = $ctx.Request
+    $resp = $ctx.Response
+    try {
+        $path = $req.Url.AbsolutePath
+        $query = $req.Url.Query
+
+        # Тело запроса читаем сразу, чтобы не блокировать соединение.
+        $body = $null
+        if ($req.HttpMethod -in @("POST", "PUT", "PATCH")) { $body = Read-Body $req.InputStream }
+
+        # Конвейер: запуск полного цикла обновлений на сервере.
+        if ($req.HttpMethod -eq "POST" -and $path -eq "/guard/pipeline") {
+            if (-not (Test-PipelineAuth $req.Headers["Authorization"])) {
+                Send-Json $resp 401 '{"data":null,"error":"[server] требуется авторизация"}'
+                continue
+            }
+            Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$Pipeline`"" -WindowStyle Hidden | Out-Null
+            Write-Log "pipeline: запущен"
+            Send-Json $resp 200 '{"data":{"started":true}}'
+            continue
+        }
+
+        # Проверка намерений промпта перед отправкой модели.
+        if ($req.HttpMethod -eq "POST" -and $path -match '^/api/session/[^/]+/prompt$' -and $body -and $body.Length -gt 0) {
+            $text = ""
+            try {
+                $json = [Text.Encoding]::UTF8.GetString($body) | ConvertFrom-Json
+                $text = [string]$json.text
+            } catch { }
+            $rules = Get-Rules
+            $violation = Test-Violation -Text $text -Rules $rules
+            if ($violation) {
+                Write-Log ("отклонено: " + $violation + "; текст: " + $text)
+                $msg = "[server] нарушение правила «" + $violation + "», запрос отклонен"
+                Send-Json $resp 403 (@{ data = $null; error = $msg } | ConvertTo-Json -Compress)
+                continue
+            }
+        }
+
+        # Проксирование запроса в OpenCode.
+        $target = "http://" + $BackendHost + ":" + $BackendPort + $path + $query
+        $fwd = [System.Net.HttpWebRequest]::Create($target)
+        $fwd.Method = $req.HttpMethod
+        $fwd.Timeout = 600000
+        $fwd.ReadWriteTimeout = 600000
+        $auth = $req.Headers["Authorization"]
+        if ($auth) { $fwd.Headers.Add("Authorization", $auth) }
+        $ctype = $req.ContentType
+        if ($ctype) { $fwd.ContentType = $ctype }
+        $accept = $req.Headers["Accept"]
+        if ($accept) { $fwd.Accept = $accept }
+        if ($body -and $body.Length -gt 0) {
+            $fwd.ContentLength = $body.Length
+            $stream = $fwd.GetRequestStream()
+            try { $stream.Write($body, 0, $body.Length) } finally { $stream.Close() }
+        }
+        $back = $null
+        try { $back = $fwd.GetResponse() }
+        catch [System.Net.WebException] {
+            if ($_.Exception.Response) {
+                $back = $_.Exception.Response
+            } else {
+                Write-Log ("backend: " + $_.Exception.Message)
+                Send-Json $resp 502 '{"data":null,"error":"[server] сервер OpenCode недоступен"}'
+                continue
+            }
+        }
+        $resp.StatusCode = [int]$back.StatusCode
+        $backType = $back.ContentType
+        if ($backType) { $resp.ContentType = $backType }
+        $respBytes = $null
+        $rs = $back.GetResponseStream()
+        $ms = New-Object System.IO.MemoryStream
+        $rs.CopyTo($ms)
+        $rs.Close()
+        $back.Close()
+        $respBytes = $ms.ToArray()
+        $resp.ContentLength64 = $respBytes.Length
+        $resp.OutputStream.Write($respBytes, 0, $respBytes.Length)
+        $resp.Close()
+    }
+    catch {
+        Write-Log ("ошибка запроса " + $req.HttpMethod + " " + $req.Url.AbsolutePath + ": " + $_.Exception.Message)
+        try { Send-Json $resp 500 '{"data":null,"error":"[server] внутренняя ошибка привратника"}' } catch { }
+    }
+}
+
+# Краткое описание функционала файла:
+# HTTP-привратник для консоли OpenCode. На каждый запрос перечитывает OCServerRules.md,
+# проверяет текст промпта на запрещённые действия (запись на диски, изменяющие команды,
+# обход правил) и при нарушении отвечает 403 с сообщением о нарушении. Разрешённые
+# запросы проксирует в OpenCode. Отдельная точка /guard/pipeline запускает ocupd.
+#
+# Лог изменений:
+# 26.49.1 (03.12.2026) — первая версия: правила, проверка промптов, прокси, конвейер.
+# 26.49.2 (03.12.2026) — привратник слушает 4097/4098/4099 и проксирует на 127.0.0.1:5097/5098/5099.
+# 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [guard_<порт>].
+

@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.4 от 03.12.2026
+﻿# Версия файла: 26.49.5 от 03.12.2026
 # Название файла: opencode-control.ps1
 # Управление экземплярами OpenCode: статус, старт, стоп, перезапуск, установка задач, миграция папок.
 param(
@@ -13,9 +13,9 @@ $root = "C:\OpenCode"
 $users = Join-Path $root "Users"
 
 $profiles = @(
-    @{ Name = "Ganov";     Task = "OpenCodeServer4097"; Port = 4097; Old = (Join-Path $root "user-srv") },
-    @{ Name = "1cUser";    Task = "OpenCodeServer4098"; Port = 4098; Old = (Join-Path $root "1Cuser") },
-    @{ Name = "Confaster"; Task = "OpenCodeServer4099"; Port = 4099; Old = $null }
+    @{ Name = "Ganov";     Task = "OpenCodeServer4097"; Port = 5097; Old = (Join-Path $root "user-srv") },
+    @{ Name = "1cUser";    Task = "OpenCodeServer4098"; Port = 5098; Old = (Join-Path $root "1Cuser") },
+    @{ Name = "Confaster"; Task = "OpenCodeServer4099"; Port = 5099; Old = $null }
 )
 
 # Get-Selected: возвращает выбранные профили (все или один).

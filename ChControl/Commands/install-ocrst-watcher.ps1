@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 03.12.2026
 # Название файла: install-ocrst-watcher.ps1
 # Один раз создаёт задачу OpenCodeRestartWatcher (SYSTEM, при старте), чтобы ocrst работал без UAC.
 $ErrorActionPreference = "Stop"
@@ -10,12 +10,18 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\OpenCode\ChControl\ocrst-watch.cmd`""
+$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\OpenCode\ChControl\Commands\ocrst-watch.cmd`""
 $trigger = New-ScheduledTaskTrigger -AtStartup
 $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew `
     -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+
+try { Stop-ScheduledTask -TaskName "OpenCodeRestartWatcher" -ErrorAction SilentlyContinue } catch { }
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine -match "ocrst-watch" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Seconds 1
 
 Register-ScheduledTask -TaskName "OpenCodeRestartWatcher" -Action $action -Trigger $trigger `
     -Principal $principal -Settings $settings -Force | Out-Null
@@ -28,3 +34,4 @@ Write-Host "OpenCodeRestartWatcher создан и запущен. ocrst раб�
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
+# 26.49.2 (03.12.2026) — действие задачи указывает на ChControl\Commands\ocrst-watch.cmd.

@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.14 от 03.12.2026 -->
+<!-- Версия файла: 26.49.15 от 03.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -15,17 +15,24 @@
 | `Users/<профиль>/start.ps1` | запуск экземпляра (пароль читается из `password.txt`) |
 | `Users/Confaster/AGENTS.md` | инструкции для агента Confaster |
 | `ChControl/opencode-control.ps1` | утилита контроля: status/start/stop/restart/install/migrate |
+| `ChControl/Commands/` | ocrst, ocupd, установщики задач |
+| `ChControl/Rules/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
+| `ChControl/Models/` | `set-models.ps1` |
+| `ChControl/Logs/` | логи ocrst, ocupd, привратника |
 | `Client/opencode-console.ps1` | консольный клиент для Server 2012 R2 |
 | `.gitignore` | исключения: секреты, база сессий, логи, тестовые файлы |
 
 ## Экземпляры
 
-| Экземпляр | Порт | База и конфиг | Состояние |
+| Экземпляр | Порт (внутренний) | Публичный порт | База и конфиг |
 |---|---|---|---|
-| GUI OpenCode | служба | по умолчанию, каталог пользователя | отдельно, приватно |
-| `Ganov` | 4097 | `C:\OpenCode\Users\Ganov` | работает |
-| `1cUser` | 4098 | `C:\OpenCode\Users\1cUser` | работает |
-| `Confaster` | 4099 | `C:\OpenCode\Users\Confaster` | план (шим) |
+| GUI OpenCode | служба | — | по умолчанию, каталог пользователя |
+| `Ganov` | 5097 | 4097 | `C:\OpenCode\Users\Ganov` |
+| `1cUser` | 5098 | 4098 | `C:\OpenCode\Users\1cUser` |
+| `Confaster` | 5099 | 4099 | `C:\OpenCode\Users\Confaster` |
+
+Экземпляры слушают только `127.0.0.1`; снаружи доступны публичные порты привратника
+`OCGuard` (4097/4098/4099), который проверяет запросы и проксирует их на 5097/5098/5099.
 
 Логин у всех — `opencode`, пароли разные (файлы `password.txt` в папках экземпляров).
 
@@ -64,15 +71,15 @@ powershell -File C:\OpenCode\ChControl\opencode-control.ps1 -Action restart -Pro
 
 ## ocrst
 
-`C:\OpenCode\ChControl\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
+`C:\OpenCode\ChControl\Commands\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
 серверов OpenCode: останавливает задачи, убивает все `opencode-cli` кроме GUI-службы,
-запускает 4097/4098/4099 и проверяет число моделей. Запускается с UAC.
-Лог: `C:\OpenCode\ChControl\logs\yyyyMMdd_ocrst.log`.
+запускает 5097/5098/5099 и проверяет число моделей. Запускается с UAC.
+Лог: `C:\OpenCode\ChControl\Logs\yyyyMMdd.log` (строки `[ocrst]`).
 
 Чтобы `ocrst` не требовал UAC, один раз от администратора:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\ChControl\install-ocrst-watcher.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\ChControl\Commands\install-ocrst-watcher.ps1
 ```
 
 Создаётся задача `OpenCodeRestartWatcher` от SYSTEM при старте машины. Наблюдатель проверяет
@@ -80,14 +87,30 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\ChControl\instal
 
 ## ocupd — конвейер обновления
 
-`C:\OpenCode\ChControl\ocupd.cmd` — одна команда на весь цикл:
+`C:\OpenCode\ChControl\Commands\ocupd.cmd` — одна команда на весь цикл:
 
 1. `git add/commit/push` в `C:\OpenCode` (AI_OpenCodeServer);
 2. копирование `Client` в `\\server\1CLink\CLI`;
 3. `git add/commit/push` в `\\server\1CLink` (AI_1CLinkServer);
 4. `ocrst` — перезапуск серверов и проверка моделей.
 
-Лог: `C:\OpenCode\ChControl\logs\yyyyMMdd_ocupd.log`.
+Лог: `C:\OpenCode\ChControl\Logs\yyyyMMdd.log` (строки `[ocupd]`).
+
+## Привратник OCGguard
+
+`ChControl/Rules/OCGuard.ps1` слушает публичные порты 4097/4098/4099 и проксирует запросы
+в OpenCode на `127.0.0.1:5097/5098/5099`. На каждый запрос перечитывает
+`ChControl/Rules/OCServerRules.md`; если промпт просит запись на диски, изменяющую команду
+или обход правил — возвращает `[server] нарушение правила «...», запрос отклонен`.
+Дополнительно в конфигах экземпляров запрещены инструменты записи и shell.
+
+Установка задачи (один раз, от администратора):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\ChControl\Rules\install-ocguard-task.ps1
+```
+
+Конвейер из консоли: команда `/pipeline` → `POST /guard/pipeline` → `ocupd` на сервере.
 
 ## Подключение с сервера 1С
 
@@ -124,6 +147,10 @@ powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser
 
 Все пользователи пишут в один дневной файл: `H:\1CLink\CLI\Logs\yyyyMMdd_log.txt`.
 Хранятся 30 дней, более старые удаляются автоматически.
+
+Служебные утилиты сервера пишут в общий лог `C:\OpenCode\ChControl\Logs\yyyyMMdd.log`
+с метками источника: `[ocrst]`, `[watch]`, `[ocupd]`, `[guard_4097]`, `[guard_4098]`,
+`[guard_4099]`. Хранение — 30 дней.
 Пишутся: старт, профиль, сервер, код (источник, без значения), сессия, первые 200 символов
 промпта, длина ответа, ошибки API и полный стек фатальных ошибок. Пароли не пишутся.
 
@@ -175,3 +202,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.12 (03.12.2026) — ocrst без UAC через задачу OpenCodeRestart.
 26.49.13 (03.12.2026) — ocupd: файлы -> git -> перезапуск.
 26.49.14 (03.12.2026) — ocrst через наблюдатель restart.request, без UAC и прав на задачу.
+26.49.15 (03.12.2026) — структура ChControl (Commands/Rules/Models/Logs), привратник OCGguard, внутренние порты 5097-5099.

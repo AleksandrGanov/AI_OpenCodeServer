@@ -1,18 +1,29 @@
-﻿# Версия файла: 26.49.2 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: ocupd.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
 
 $ErrorActionPreference = "Continue"
-$base = if ($PSScriptRoot) { $PSScriptRoot } else { "C:\OpenCode\ChControl" }
-$logDir = Join-Path $base "logs"
+$root = "C:\OpenCode\ChControl"
+$base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
+$logDir = Join-Path $root "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + "_ocupd.log")
+$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$script:LogCleaned = $false
 
-# Write-Log: строка в дневной лог ocupd.
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [ocupd];
+# файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    try { Add-Content -Path $logFile -Value ("{0} {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text) -Encoding UTF8 } catch { }
+    try {
+        Add-Content -Path $logFile -Value ("{0} [ocupd] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text) -Encoding UTF8
+        if (-not $script:LogCleaned) {
+            $script:LogCleaned = $true
+            Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+                Remove-Item -Force -ErrorAction SilentlyContinue
+        }
+    } catch { }
 }
 
 # Update-Repo: git add/commit/push, если есть изменения.
@@ -46,7 +57,7 @@ $cliDst = Join-Path $server "CLI"
 Update-Repo -Path $openCode -Msg $Message
 
 # 2. Выкладка клиентских файлов на сервер.
-foreach ($file in @("opencode-console.ps1", "create-shortcuts.ps1", "UserManual.md")) {
+foreach ($file in @("opencode-console.ps1", "create-shortcuts.ps1", "notify.ps1", "UserManual.md")) {
     $src = Join-Path $cliSrc $file
     $dst = Join-Path $cliDst $file
     if (Test-Path $src) {
@@ -56,12 +67,21 @@ foreach ($file in @("opencode-console.ps1", "create-shortcuts.ps1", "UserManual.
     else { Write-Log ("нет файла: " + $src) }
 }
 
+# 2.1. Служебные файлы правил на сервер.
+foreach ($file in @("RulesCopier.ps1", "install-rulescopier-task.ps1", "OCServerRules.md")) {
+    $src = Join-Path $root ("Rules\" + $file)
+    $dst = Join-Path $cliDst $file
+    if (Test-Path $src) {
+        Copy-Item $src $dst -Force
+        Write-Log ("copy " + $src + " -> " + $dst)
+    }
+}
+
 # 3. Репозиторий \\server\1CLink (AI_1CLinkServer).
 Update-Repo -Path $server -Msg $Message
 
 # 4. Перезапуск серверов через ocrst (задача OpenCodeRestart, без UAC если установлена).
-$ocrst = Join-Path $base "ocrst.cmd"
-if (Test-Path $ocrst) {
+$ocrst = Join-Path $base "ocrst.cmd"if (Test-Path $ocrst) {
     Write-Log "запуск ocrst"
     & $ocrst
 }
@@ -77,3 +97,5 @@ Write-Host "ocupd: готово"
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — база путей при запуске через scriptblock.
+# 26.49.3 (03.12.2026) — логи в ChControl\Logs, копирование notify.ps1 и файлов правил.
+# 26.49.4 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocupd].

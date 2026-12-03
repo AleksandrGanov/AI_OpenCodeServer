@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 03.12.2026
 # Название файла: RulesCopier.ps1
 # Копирует BaseRules.md в Rules\ рядом с консолью. Запускается задачей каждые 5 минут, молча.
 param(
@@ -12,15 +12,28 @@ if (-not $TargetDir) {
     if (Test-Path "H:\1CLink\CLI") { $TargetDir = "H:\1CLink\CLI\Rules" }
     else { $TargetDir = "\\server\1CLink\CLI\Rules" }
 }
-if (-not $LogDir) { $LogDir = $TargetDir }
+if (-not $LogDir) {
+    if (Test-Path "H:\1CLink\CLI") { $LogDir = "H:\1CLink\CLI\Logs" }
+    else { $LogDir = "\\server\1CLink\CLI\Logs" }
+}
 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-$logFile = Join-Path $LogDir "RulesCopier.log"
+$logFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$script:LogCleaned = $false
 
-# Write-Log: тихая запись строки в журнал копирования; при недоступности журнала молчит.
+# Write-Log: тихая запись строки в общий дневной лог с меткой [rulescopier];
+# файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    try { Add-Content -Path $logFile -Value ("{0} {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text) -Encoding UTF8 } catch { }
+    try {
+        Add-Content -Path $logFile -Value ("{0} [rulescopier] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text) -Encoding UTF8
+        if (-not $script:LogCleaned) {
+            $script:LogCleaned = $true
+            Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+                Remove-Item -Force -ErrorAction SilentlyContinue
+        }
+    } catch { }
 }
 
 try {
@@ -34,10 +47,6 @@ try {
         Move-Item -Path $tmp -Destination $target -Force
         Write-Log ("скопировано: " + $Source + " -> " + $target + " (" + (Get-Item $target).Length + " байт)")
     }
-    if ((Get-Item $logFile).Length -gt 1048576) {
-        $tail = Get-Content -Path $logFile -Tail 500
-        [IO.File]::WriteAllLines($logFile, $tail, (New-Object Text.UTF8Encoding($true)))
-    }
 }
 catch { Write-Log ("ошибка: " + $_.Exception.Message) }
 
@@ -48,3 +57,4 @@ catch { Write-Log ("ошибка: " + $_.Exception.Message) }
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: копирование по хэшу, тихий журнал.
+# 26.49.2 (03.12.2026) — общий дневной лог H:\1CLink\CLI\Logs\yyyyMMdd.log с меткой [rulescopier].

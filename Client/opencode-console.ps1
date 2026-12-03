@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.29 от 03.12.2026
+﻿# Версия файла: 26.49.30 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.29"
+$consoleVersion = "26.49.30"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -275,15 +275,21 @@ function Invoke-Api {
     }
     catch [System.Net.WebException] {
         $msg = $_.Exception.Message
+        $detail = ""
         try {
             if ($_.Exception.Response) {
                 $er = New-Object IO.StreamReader($_.Exception.Response.GetResponseStream(), [Text.Encoding]::UTF8)
                 $detail = $er.ReadToEnd(); $er.Close()
-                if ($detail) { $msg = $msg + " " + $detail }
             }
         } catch { }
+        try {
+            if ($detail) {
+                $j = $detail | ConvertFrom-Json
+                if ($j.error) { $msg = [string]$j.error } else { $msg = $msg + " " + $detail }
+            }
+        } catch { if ($detail) { $msg = $msg + " " + $detail } }
         Write-Log ("API " + $Method + " " + $Path + ": " + $msg) "ERROR"
-        throw
+        throw (New-Object System.Exception($msg))
     }
     $text = ""
     try {
@@ -557,7 +563,8 @@ $script:menuItems = @(
     @{ N = 7;  Cmd = "/paste";     Text = "/paste      вставить из буфера обмена" },
     @{ N = 8;  Cmd = "/copy";      Text = "/copy       скопировать последний ответ" },
     @{ N = 9;  Cmd = "/interrupt"; Text = "/interrupt  прервать текущий ответ" },
-    @{ N = 10; Cmd = "/exit";      Text = "/exit       выход" }
+    @{ N = 10; Cmd = "/pipeline";  Text = "/pipeline   запустить конвейер обновлений" },
+    @{ N = 11; Cmd = "/exit";      Text = "/exit       выход" }
 )
 
 # Get-MenuCommand: по номеру пункта возвращает команду или пустую строку.
@@ -736,6 +743,15 @@ while ($true) {
         $null = Send-Rules -SessionID $Session
         continue
     }
+    if ($line -eq "/pipeline") {
+        try {
+            $null = Invoke-Api -Method Post -Path "/guard/pipeline" -Body @{} -TimeoutSec 30
+            Write-Host "Конвейер запущен: сервер обновляет файлы и перезапускает сервисы" -ForegroundColor Green
+        } catch {
+            Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
+        }
+        continue
+    }
     if ($line -eq "/rules") {
         $rules = Get-Rules
         if (-not $rules) {
@@ -796,3 +812,4 @@ finally {
 # 26.49.27 (03.12.2026) — при старте в сессию загружается BaseRules.md с учётом п.27; команда /rules.
 # 26.49.28 (03.12.2026) — при закрытии окна крестиком показывается отсчёт «закрываюсь 3 с».
 # 26.49.29 (03.12.2026) — единые размер окна 120x36 и шрифт Consolas 18 у всех пользователей.
+# 26.49.30 (03.12.2026) — команда /pipeline; показ текста отказа привратника; порты 4097-4099 (за привратником).

@@ -1,18 +1,29 @@
-﻿# Версия файла: 26.49.4 от 03.12.2026
+﻿# Версия файла: 26.49.6 от 03.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
 
 $ErrorActionPreference = "Continue"
-$base = if ($PSScriptRoot) { $PSScriptRoot } else { "C:\OpenCode\ChControl" }
-$logDir = Join-Path $base "logs"
+$root = "C:\OpenCode\ChControl"
+$base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
+$logDir = Join-Path $root "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + "_ocrst.log")
+$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$script:LogCleaned = $false
 
-# Write-Log: строка в дневной лог ocrst.
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst];
+# файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Message)
-    try { Add-Content -Path $logFile -Value ("{0} {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message) -Encoding UTF8 } catch { }
+    try {
+        Add-Content -Path $logFile -Value ("{0} [ocrst] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message) -Encoding UTF8
+        if (-not $script:LogCleaned) {
+            $script:LogCleaned = $true
+            Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+                Remove-Item -Force -ErrorAction SilentlyContinue
+        }
+    } catch { }
 }
 
 # Test-Admin: проверка прав администратора.
@@ -57,8 +68,8 @@ Start-Sleep -Seconds 8
 
 # 4. Проверяем число доступных моделей на 4097/4098.
 $profiles = @(
-    @{ Name = "Ganov";  Port = 4097 },
-    @{ Name = "1cUser"; Port = 4098 }
+    @{ Name = "Ganov";  Port = 5097 },
+    @{ Name = "1cUser"; Port = 5098 }
 )
 foreach ($pr in $profiles) {
     $pwFile = "C:\OpenCode\Users\$($pr.Name)\password.txt"
@@ -68,7 +79,7 @@ foreach ($pr in $profiles) {
     $count = 0
     for ($try = 1; $try -le 4; $try++) {
         try {
-            $r = Invoke-RestMethod -Uri ("http://192.168.1.69:" + $pr.Port + "/api/model") -Headers @{ Authorization = "Basic $b64" } -TimeoutSec 10
+            $r = Invoke-RestMethod -Uri ("http://127.0.0.1:" + $pr.Port + "/api/model") -Headers @{ Authorization = "Basic $b64" } -TimeoutSec 10
             $count = @($r.data | Where-Object { $_.type -eq "chat" -and $_.enabled }).Count
             if ($count -gt 0) { break }
         }
@@ -93,3 +104,5 @@ Start-Sleep -Seconds 2
 # 26.49.2 (03.12.2026) — работа через scriptblock: путь базы, если PSScriptRoot пуст.
 # 26.49.3 (03.12.2026) — файл переименован в ocrst-run.ps1, чтобы ocrst разрешался в ocrst.cmd.
 # 26.49.4 (03.12.2026) — проверка моделей с повторами, ожидание загрузки серверов.
+# 26.49.5 (03.12.2026) — логи в ChControl\Logs; проверка моделей на внутренних портах 5097/5098.
+# 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst], хранение 30 дней.

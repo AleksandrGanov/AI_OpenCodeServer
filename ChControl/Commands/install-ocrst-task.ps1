@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.4 от 03.12.2026
+﻿# Версия файла: 26.49.5 от 03.12.2026
 # Название файла: install-ocrst-task.ps1
 # Один раз создаёт задачу OpenCodeRestart (SYSTEM, highest), чтобы ocrst работал без UAC.
 $ErrorActionPreference = "Stop"
@@ -10,7 +10,7 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\OpenCode\ChControl\ocrst-run.cmd`""
+$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\OpenCode\ChControl\Commands\ocrst-run.cmd`""
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
 Register-ScheduledTask -TaskName "OpenCodeRestart" -Action $action -Principal $principal -Force | Out-Null
@@ -32,3 +32,4 @@ Write-Host ("Задача OpenCodeRestart создана для " + $user + ". �
 # 26.49.2 (03.12.2026) — задача от пользователя, Highest/Interactive.
 # 26.49.3 (03.12.2026) — действие через ocrst-run.cmd (scriptblock, обход политики).
 # 26.49.4 (03.12.2026) — ACL файла задачи для запуска без прав администратора.
+# 26.49.5 (03.12.2026) — действие задачи указывает на ChControl\Commands.

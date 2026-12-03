@@ -1,0 +1,37 @@
+﻿# Версия файла: 26.49.2 от 03.12.2026
+# Название файла: install-ocguard-task.ps1
+# Один раз создаёт задачу OCGguard: привратник консоли при старте машины (SYSTEM).
+$ErrorActionPreference = "Stop"
+
+$id = [Security.Principal.WindowsIdentity]::GetCurrent()
+$pr = New-Object Security.Principal.WindowsPrincipal($id)
+if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Host "Запусти от администратора." -ForegroundColor Red
+    exit 1
+}
+
+$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\OpenCode\ChControl\Rules\OCGuard-start.cmd`""
+$trigger = New-ScheduledTaskTrigger -AtStartup
+$principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew `
+    -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+
+try { Stop-ScheduledTask -TaskName "OCGuard" -ErrorAction SilentlyContinue } catch { }
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine -match "OCGuard.ps1" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Seconds 1
+
+Register-ScheduledTask -TaskName "OCGuard" -Action $action -Trigger $trigger `
+    -Principal $principal -Settings $settings -Force | Out-Null
+Start-ScheduledTask -TaskName "OCGuard"
+Write-Host "Задача OCGguard создана и запущена (порты 4197/4198/4199)."
+
+# Краткое описание функционала файла:
+# Создаёт задачу OCGguard от SYSTEM при старте машины, которая запускает
+# OCGuard-start.cmd (привратники на 4197/4198/4199). Запускается один раз.
+#
+# Лог изменений:
+# 26.49.1 (03.12.2026) — первая версия.
+# 26.49.2 (03.12.2026) — OCGuard перенесён в ChControl\Rules.
