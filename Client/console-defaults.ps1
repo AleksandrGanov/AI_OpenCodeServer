@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.10 от 03.12.2026
+﻿# Версия файла: 26.49.11 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -175,7 +175,7 @@ public static class OCConsoleFont
         $script:WindowWidthUsed = $w
         $script:WindowHeightUsed = $h
         Set-ConsoleRegistryPrefs -Width $w -Height $h -FontHeight $fh -BufferHeight $BufferHeight
-        $script:AnswerColor = if ([OCConsoleFont]::SetPalette(6, 226, 239, 16)) { [ConsoleColor]::DarkYellow } else { [ConsoleColor]::Yellow }
+        $script:AnswerColor = if ([OCConsoleFont]::SetPalette(6, 226, 239, 216)) { [ConsoleColor]::DarkYellow } else { [ConsoleColor]::White }
         $script:CodeBackColor = if ([OCConsoleFont]::SetPalette(7, 56, 56, 56)) { [ConsoleColor]::Gray } else { [ConsoleColor]::Black }
     } catch { }
 
@@ -199,3 +199,4 @@ public static class OCConsoleFont
 # 26.49.8 (03.12.2026) — цвет ответов RGB 226,239,16.
 # 26.49.9 (03.12.2026) — фактические окно и шрифт сохраняются для журнала.
 # 26.49.10 (03.12.2026) — шрифт уменьшается до точного окна 140x50 (проверка реальным размером).
+# 26.49.11 (03.12.2026) — цвет ответов RGB 226,239,216.
