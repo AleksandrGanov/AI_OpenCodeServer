@@ -20,3 +20,4 @@ user-srv/auth-utf8.json
 
 # Логи
 *.log
+ChControl/restart.request
