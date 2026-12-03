@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.55 от 03.12.2026
+﻿# Версия файла: 26.49.56 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:AnswerColor = [ConsoleColor]::White
-$consoleVersion = "26.49.55"
+$consoleVersion = "26.49.56"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -672,15 +672,16 @@ while ($true) {
     $line = $line.Trim()
     if ($line.Length -eq 0) { continue }
     Write-Log ("ВВОД: " + $line)
-    if ($line -eq "clear" -or $line -eq "cls") { Clear-Host; continue }
-    if ($line -eq "/clear") { Clear-Host; continue }
-
-
     if ($script:menuMode -and $line -match '^\d+$') {
         $mapped = Get-MenuCommand $line
         if (-not $mapped) { Write-Host "Нет такого пункта" -ForegroundColor Yellow; continue }
         $line = $mapped
     }
+    if ($line -eq "clear" -or $line -eq "cls") { Clear-Host; continue }
+    if ($line -eq "/clear") { Clear-Host; continue }
+
+
+
     if ($line -eq "/menu") {
         $script:menuMode = $true
         Write-Host "режим меню" -ForegroundColor DarkRed
@@ -852,3 +853,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.53 (03.12.2026) — в лог добавлены фактические колонки буфера.
 # 26.49.54 (03.12.2026) — CliConf.json: размеры окна сохраняются по пользователю.
 # 26.49.55 (03.12.2026) — размеры меньше 140x50 не принимаются и не сохраняются.
+# 26.49.56 (03.12.2026) — номера меню обрабатываются до всех команд: 5 (/clear) больше не уходит модели.
