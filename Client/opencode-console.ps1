@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.41 от 03.12.2026
+﻿# Версия файла: 26.49.42 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.41"
+$consoleVersion = "26.49.42"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -494,9 +494,9 @@ $script:menuItems = @(
     @{ N = 4;  Cmd = "/new";       Text = "/new        новая сессия" },
     @{ N = 5;  Cmd = "/interrupt"; Text = "/interrupt  прервать текущий ответ" },
     @{ N = 6;  Cmd = "/pipeline";  Text = "/pipeline   запустить конвейер обновлений" },
-    @{ N = 7;  Cmd = "/exit";      Text = "/exit       выход" },
-    @{ N = 8;  Cmd = "/exm";       Text = "/exm        выход из меню" },
-    @{ N = 9;  Cmd = "/clear";     Text = "/clear      очистить экран" }
+    @{ N = 7;  Cmd = "/exm";       Text = "/exm        выход из меню" },
+    @{ N = 8;  Cmd = "/clear";     Text = "/clear      очистить экран" },
+    @{ N = 9;  Cmd = "/exit";      Text = "/exit       выход из консоли" }
 )
 $script:menuMode = $false
 
@@ -614,6 +614,7 @@ Show-Help
 Write-Host '/menu чтобы войти в режим "меню"' -ForegroundColor Cyan
 $lastAnswer = ""
 
+$script:exitRequested = $false
 try {
 while ($true) {
 
@@ -650,7 +651,7 @@ while ($true) {
         continue
     }
 
-    if ($line -eq "/exit" -or $line -eq "/quit") { break }
+    if ($line -eq "/exit" -or $line -eq "/quit") { $script:exitRequested = $true; break }
     if ($line -eq "/help") { Show-Help; continue }
     if ($line -eq "/models" -or $line -eq "/model") { Show-Models; continue }
     if ($line -eq "/getmodel") {
@@ -738,6 +739,7 @@ finally {
     if ($script:TrayIcon) { try { $script:TrayIcon.Visible = $false; $script:TrayIcon.Dispose() } catch { } }
     Write-Log "выход"
 }
+if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 
 # Краткое описание функционала файла:
 # Консольный клиент OpenCode для Server 2012 R2: Basic-авторизация по паролю из файла,
@@ -780,3 +782,4 @@ finally {
 # 26.49.39 (03.12.2026) — перед каждым ответом сверка хэша правил; перечитывание только при изменении.
 # 26.49.40 (03.12.2026) — /clear добавлен в список; подсказки под списком убраны.
 # 26.49.41 (03.12.2026) — из списка убраны /id, /paste, /copy.
+# 26.49.42 (03.12.2026) — /exit внизу списка и закрывает окно, как крестик.
