@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.26 от 03.12.2026
+﻿# Версия файла: 26.49.27 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.26"
+$consoleVersion = "26.49.27"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -257,6 +257,72 @@ function Show-Notification {
     try { [Console]::Beep(800, 150) } catch { }
 }
 
+# Get-Rules: читает BaseRules.md из папки Rules рядом с консолью (или по UNC-пути)
+# и проверяет наличие п.27 и раздела «Исключения для сервера».
+# Возвращает объект { Text; Path; Has27; HasExceptions } или $null, если файла нет.
+function Get-Rules {
+    $dir = if ($PSScriptRoot) { $PSScriptRoot } else { "H:\1CLink\CLI" }
+    $candidates = @(
+        (Join-Path $dir "Rules\BaseRules.md"),
+        "\\server\1CLink\CLI\Rules\BaseRules.md"
+    )
+    foreach ($path in $candidates) {
+        if (-not (Test-Path $path)) { continue }
+        try {
+            $text = Get-Content -Path $path -Raw -Encoding UTF8
+            if (-not $text) { continue }
+            return [pscustomobject]@{
+                Text = $text
+                Path = $path
+                Has27 = ($text -match '(?m)^\s*27\.')
+                HasExceptions = ($text -match 'Исключения для сервера:')
+            }
+        } catch { }
+    }
+    return $null
+}
+
+# Send-Rules: отправляет базовые правила первым сообщением сессии и ждёт подтверждения.
+# Возвращает $true, если правила найдены и отправлены. Полный текст в лог не пишется.
+function Send-Rules {
+    param([string]$SessionID)
+    $rules = Get-Rules
+    if (-not $rules) {
+        Write-Log "правила: файл BaseRules.md не найден" "ERROR"
+        Write-Host "Базовые правила не найдены: H:\1CLink\CLI\Rules\BaseRules.md" -ForegroundColor Yellow
+        return $false
+    }
+    $note = if ($rules.HasExceptions) { "Пункт 27 и раздел «Исключения для сервера» действуют: перечисленные там правила на сервере не применяются." }
+            else { "Пункт 27: исключений для сервера не найдено." }
+    $prefix = "Базовые правила. Обязательны к применению в этой сессии.`n" + $note + "`nНиже полный текст BaseRules.md:`n`n"
+    $start = [int64](([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalMilliseconds)
+    try {
+        $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = ($prefix + $rules.Text) }
+    }
+    catch {
+        Write-Log ("правила: ошибка отправки: " + $_.Exception.Message) "ERROR"
+        Write-Host ("Не удалось передать правила: " + $_.Exception.Message) -ForegroundColor Yellow
+        return $false
+    }
+    $deadline = (Get-Date).AddSeconds(120)
+    $tick = 0
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 1000
+        $tick++
+        $oldColor = [Console]::ForegroundColor
+        try { [Console]::ForegroundColor = [ConsoleColor]::DarkGray; [Console]::Write(("`r  загрузка правил {0} с... " -f $tick)) }
+        finally { [Console]::ForegroundColor = $oldColor }
+        try {
+            $s = Invoke-Api -Method Get -Path "/api/session/$SessionID"
+            if ($s.data.time.idle -and [int64]$s.data.time.idle -ge $start) { break }
+        }
+        catch { }
+    }
+    [Console]::Write(("`r" + (" " * 32) + "`r"))
+    Write-Log ("правила: отправлены, " + $rules.Text.Length + " символов, файл " + $rules.Path)
+    return $true
+}
+
 # Send-Prompt: отправляет текст в сессию, ждёт завершения и возвращает текст ответа ассистента.
 function Send-Prompt {
     param([string]$SessionID, [string]$Text)
@@ -381,6 +447,7 @@ function Show-Help {
     }
     Write-Host "Прямая смена модели: /model provider/model"
     Write-Host "Буфер: /paste — вставка; /copy — копирование ответа."
+    Write-Host "Правила: /rules — показать и переотправить BaseRules.md."
     Write-Host "clear/cls — очистить экран; /clear — новая сессия."
 }
 
@@ -464,7 +531,9 @@ if ($Prompt) {
     exit 0
 }
 
+$rulesOk = Send-Rules -SessionID $Session
 Write-Host "Сессия: $Session"
+if ($rulesOk) { Write-Host "Правила: BaseRules.md загружены" -ForegroundColor DarkGray }
 Show-Help
 Write-Host ""
 $lastAnswer = ""
@@ -481,6 +550,7 @@ while ($true) {
         Clear-Host
         $Session = New-Session
         Write-Host "Новая сессия: $Session"
+        $null = Send-Rules -SessionID $Session
         continue
     }
     if ($line -match '^\d+$') {
@@ -497,6 +567,7 @@ while ($true) {
             $Model = $sel
             $Session = New-Session
             Write-Host "Модель: $Model; новая сессия: $Session"
+            $null = Send-Rules -SessionID $Session
         }
         continue
     }
@@ -525,12 +596,25 @@ while ($true) {
     if ($line -eq "/new") {
         $Session = New-Session
         Write-Host "Новая сессия: $Session"
+        $null = Send-Rules -SessionID $Session
         continue
     }
     if ($line -like "/model *") {
         $Model = $line.Substring(7).Trim()
         $Session = New-Session
         Write-Host "Модель: $Model; новая сессия: $Session"
+        $null = Send-Rules -SessionID $Session
+        continue
+    }
+    if ($line -eq "/rules") {
+        $rules = Get-Rules
+        if (-not $rules) {
+            Write-Host "Правила не найдены: H:\1CLink\CLI\Rules\BaseRules.md" -ForegroundColor Yellow
+            continue
+        }
+        Write-Host ("Правила: " + $rules.Path)
+        Write-Host ("Размер: " + $rules.Text.Length + " символов; п.27: " + $(if ($rules.Has27) { "да" } else { "нет" }) + "; исключения: " + $(if ($rules.HasExceptions) { "да" } else { "нет" }))
+        if (Send-Rules -SessionID $Session) { Write-Host "Правила отправлены в текущую сессию" }
         continue
     }
     try {
@@ -579,3 +663,4 @@ finally {
 # 26.49.24 (03.12.2026) — при старте папка CLI добавляется в PATH пользователя и процесса.
 # 26.49.25 (03.12.2026) — счётчик «думаю N с» и всплывающая подсказка в трее о готовом ответе.
 # 26.49.26 (03.12.2026) — ответ читается как UTF-8 (без кракозябр); уведомление 10 с через notify.ps1.
+# 26.49.27 (03.12.2026) — при старте в сессию загружается BaseRules.md с учётом п.27; команда /rules.

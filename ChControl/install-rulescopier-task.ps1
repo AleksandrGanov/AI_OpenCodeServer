@@ -1,0 +1,32 @@
+﻿# Версия файла: 26.49.1 от 03.12.2026
+# Название файла: install-rulescopier-task.ps1
+# Один раз создаёт задачу RulesCopier: каждые 5 минут под текущим пользователем Ganov.
+$ErrorActionPreference = "Stop"
+
+if ($env:USERNAME -ine "Ganov") {
+    Write-Host "Запусти от пользователя Ganov (сейчас: $env:USERNAME)." -ForegroundColor Red
+    exit 1
+}
+
+$cli = if (Test-Path "H:\1CLink\CLI") { "H:\1CLink\CLI" } else { "\\server\1CLink\CLI" }
+$script = Join-Path $cli "RulesCopier.ps1"
+if (-not (Test-Path $script)) {
+    Write-Host "Не найден $script" -ForegroundColor Red
+    exit 1
+}
+
+$action = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`""
+schtasks /create /tn "RulesCopier" /tr $action /sc minute /mo 5 /ru "$env:USERDOMAIN\$env:USERNAME" /it /f | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Не удалось создать задачу RulesCopier." -ForegroundColor Red
+    exit 1
+}
+schtasks /run /tn "RulesCopier" | Out-Null
+Write-Host "Задача RulesCopier создана: каждые 5 минут, пользователь $env:USERNAME."
+
+# Краткое описание функционала файла:
+# Создаёт задачу планировщика RulesCopier, которая каждые 5 минут под текущим
+# пользователем Ganov запускает RulesCopier.ps1 без окна. Запускается один раз.
+#
+# Лог изменений:
+# 26.49.1 (03.12.2026) — первая версия.
