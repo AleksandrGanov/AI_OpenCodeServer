@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.34 от 03.12.2026
+﻿# Версия файла: 26.49.35 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.34"
+$consoleVersion = "26.49.35"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -334,10 +334,20 @@ function Show-Notification {
     try { [Console]::Beep(800, 150) } catch { }
 }
 
+# Get-TextHash: SHA256 текста правил для сравнения с сервером.
+function Get-TextHash {
+    param([string]$Text)
+    if (-not $Text) { return "" }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text))) -replace '-', '').ToLower()
+    }
+    finally { $sha.Dispose() }
+}
 # Send-Rules: получает базовые правила у привратника (AGENTS.md с машины сервера)
 # и отправляет их первым сообщением сессии. Полный текст в лог не пишется.
 function Send-Rules {
-    param([string]$SessionID)
+    param([string]$SessionID, [string]$Caption = "загрузка правил")
     $rules = $null
     try {
         $r = Invoke-Api -Method Get -Path "/guard/rules"
@@ -355,6 +365,7 @@ function Send-Rules {
         Write-Host "Базовые правила не получены с сервера" -ForegroundColor Yellow
         return $false
     }
+    $script:rulesHash = Get-TextHash -Text $rules.Text
     $prefix = "Базовые правила (AGENTS.md). Обязательны к применению в этой сессии.`nНиже текст:`n`n"
     $start = [int64](([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalMilliseconds)
     try {
@@ -371,7 +382,7 @@ function Send-Rules {
         Start-Sleep -Milliseconds 1000
         $tick++
         $oldColor = [Console]::ForegroundColor
-        try { [Console]::ForegroundColor = [ConsoleColor]::DarkGray; [Console]::Write(("`r  загрузка правил {0} с... " -f $tick)) }
+        try { [Console]::ForegroundColor = [ConsoleColor]::DarkGray; [Console]::Write(("`r  {0} {1} с... " -f $Caption, $tick)) }
         finally { [Console]::ForegroundColor = $oldColor }
         try {
             $s = Invoke-Api -Method Get -Path "/api/session/$SessionID"
@@ -512,6 +523,7 @@ function Show-Help {
 }
 
 # История команд и построчный ввод с ↑/↓ (без PSReadLine).
+$script:rulesHash = ""
 $script:cmdHistory = New-Object System.Collections.ArrayList
 
 # Redraw-Input: перерисовывает текущую строку ввода без переноса и без съезда вниз.
@@ -609,6 +621,14 @@ $lastAnswer = ""
 
 try {
 while ($true) {
+    try {
+        $rh = Invoke-Api -Method Get -Path "/guard/rules/hash" -TimeoutSec 10
+        $serverHash = [string]$rh.data.hash
+        if ($serverHash -and $script:rulesHash -and $serverHash -ne $script:rulesHash) {
+            Write-Host "Обновление правил" -ForegroundColor Yellow
+            $null = Send-Rules -SessionID $Session -Caption "Обновление правил"
+        }
+    } catch { }
     $line = Read-LineWithHistory -Prompt "> "
     if ($null -eq $line) { break }
     $line = $line.Trim()
@@ -745,3 +765,4 @@ finally {
 # 26.49.32 (03.12.2026) — параметры: Consolas 14, окно 140x50, буфер 5000, серый текст, позиция 550x90.
 # 26.49.33 (03.12.2026) — автоприменение правил по маркеру Rules\rules.reload.
 # 26.49.34 (03.12.2026) — правила с сервера (AGENTS.md); ocrst/переподключение сессии; /clear — очистка; история без съезда.
+# 26.49.35 (03.12.2026) — перед каждым запросом проверка хэша правил; при изменении «Обновление правил».

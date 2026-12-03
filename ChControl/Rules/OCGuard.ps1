@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.9 от 03.12.2026
+﻿# Версия файла: 26.49.10 от 03.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -92,6 +92,18 @@ function Get-RulesText {
         return [pscustomobject]@{ Text = $text; Path = $p }
     } catch { }
     return $null
+}
+
+# Get-RulesHashText: SHA256 текста правил для проверки изменений.
+function Get-RulesHashText {
+    param([string]$Text)
+    if (-not $Text) { return "" }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes($Text)
+        return ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLower()
+    }
+    finally { $sha.Dispose() }
 }
 
 # Test-ProjectQuestion: запрещает вопросы о списке проектов модели.
@@ -201,6 +213,18 @@ while ($listener.IsListening) {
         # Тело запроса читаем сразу, чтобы не блокировать соединение.
         $body = $null
         if ($req.HttpMethod -in @("POST", "PUT", "PATCH")) { $body = Read-Body $req.InputStream }
+
+        # Хэш правил: консоль проверяет перед каждым запросом.
+        if ($req.HttpMethod -eq "GET" -and $path -eq "/guard/rules/hash") {
+            if (-not (Test-PipelineAuth $req.Headers["Authorization"])) {
+                Send-Json $resp 401 '{"data":null,"error":"[server] требуется авторизация"}'
+                continue
+            }
+            $rules = Get-RulesText
+            $hash = if ($rules) { Get-RulesHashText -Text $rules.Text } else { "" }
+            Send-Json $resp 200 (@{ data = @{ hash = $hash } } | ConvertTo-Json -Compress)
+            continue
+        }
 
         # Правила консоли: AGENTS.md с машины сервера по пути из Rules\AGENTS.json.
         if ($req.HttpMethod -eq "GET" -and $path -eq "/guard/rules") {
@@ -321,4 +345,5 @@ while ($listener.IsListening) {
 # 26.49.7 (03.12.2026) - GET /guard/rules: отдаёт AGENTS.md по пути из Rules\AGENTS.json.
 # 26.49.8 (03.12.2026) - запрет вопросов о списке проектов: ответ «я работаю только в рамках 1CLink».
 # 26.49.9 (03.12.2026) - /guard/rules добавляет файлы, на которые ссылается AGENTS.md (BaseRules.md).
+# 26.49.10 (03.12.2026) - GET /guard/rules/hash для проверки изменений правил.
 
