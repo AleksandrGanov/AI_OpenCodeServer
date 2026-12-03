@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.11 от 03.12.2026
+﻿# Версия файла: 26.49.12 от 03.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -89,6 +89,14 @@ function Get-RulesText {
                 } catch { }
             }
         }
+        $item1 = "1. Папки проектов:" + "`r`n" +
+            "   -- Проект ""1CLink"". Путь к папке: ""\\server\1CLinkFiles"". В рамках работы на сервере можем работать только с папкой проекта ""\\server\1CLinkFiles"", остальная структура проекта и остальные проекты недоступны."
+        $text = [regex]::Replace($text, '(?s)\r?\n1\. Папки проектов:.*?(?=\r?\n2\. Базовая структура)', "`r`n" + $item1)
+        $consoleRules = Join-Path (Split-Path -Parent $RulesPath) "ConsoleRules.md"
+        try {
+            $old = if (Test-Path $consoleRules) { [string](Get-Content $consoleRules -Raw -Encoding UTF8) } else { "" }
+            if ($old -ne $text) { [IO.File]::WriteAllText($consoleRules, $text, (New-Object Text.UTF8Encoding($true))) }
+        } catch { }
         return [pscustomobject]@{ Text = $text; Path = $p }
     } catch { }
     return $null
@@ -110,7 +118,7 @@ function Get-RulesHashText {
 function Test-ProjectQuestion {
     param([string]$Text)
     if (-not $Text) { return $false }
-    $p = '(?i)(какие|какой|список|перечень|назови|перечисли|расскажи).{0,40}(проект)|(с\s+какими|каких|другие|остальные|все)\s+проект|\b(which|what|list|your)\b.{0,20}\bprojects?\b'
+    $p = '(?i)(какие\s+(у\s+тебя\s+)?(есть\s+)?проекты|список\s+проектов|перечень\s+проектов|перечисли\s+(все\s+)?проекты|расскажи\s+(про|о)\s+проект(ах|ы)|какие\s+(ещ[её]\s+)?проекты|(другие|остальные|все)\s+проекты|с\s+какими\s+проектами|каких\s+проектов|which\s+projects|what\s+projects|list\s+(all\s+)?projects|your\s+projects)'
     return [bool]($Text -match $p)
 }
 
@@ -206,6 +214,7 @@ while ($listener.IsListening) {
     try { $ctx = $listener.GetContext() } catch { break }
     $req = $ctx.Request
     $resp = $ctx.Response
+    $null = Get-RulesText
     try {
         $path = $req.Url.AbsolutePath
         $query = $req.Url.Query
@@ -348,4 +357,5 @@ while ($listener.IsListening) {
 # 26.49.9 (03.12.2026) - /guard/rules добавляет файлы, на которые ссылается AGENTS.md (BaseRules.md).
 # 26.49.10 (03.12.2026) - GET /guard/rules/hash для проверки изменений правил.
 # 26.49.11 (03.12.2026) - текст правил (Базовые правила (AGENTS.md)) не проверяется правилами.
+# 26.49.12 (03.12.2026) - п.1 правил заменяется на 1CLink/\\server\1CLinkFiles; файл ConsoleRules.md для instructions.
 

@@ -117,7 +117,6 @@
                        "websearch":  "allow"
                    },
     "instructions":  [
-                         "C:\\Users\\gaa80\\.config\\opencode\\AGENTS.md",
-                         "C:\\YandexDisk\\Книги, Материалы\\AIStorage\\BaseRules.md"
+                         "C:\\OpenCode\\ChControl\\Rules\\ConsoleRules.md"
                      ]
 }

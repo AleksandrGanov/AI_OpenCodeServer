@@ -23,3 +23,4 @@ user-srv/auth-utf8.json
 ChControl/restart.request
 desktop.ini
 ChControl/Rules/guard_*.pid
+ChControl/Rules/ConsoleRules.md
