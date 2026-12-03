@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 03.12.2026
 # Название файла: show-code.ps1
 # Подсветка кода в ответах консоли: C#, Python, JavaScript, 1С, HTML, XML.
 
@@ -12,6 +12,7 @@ function Write-Colored {
 }
 
 # Ключевые слова языков для подсветки.
+if (-not $script:CodeBackColor) { $script:CodeBackColor = [ConsoleColor]::Black }
 $script:CodeKeywords = @{
     'c#' = 'abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while var async await record'
     'py' = 'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield self print'
@@ -52,8 +53,10 @@ function Get-CodePattern {
 # Show-CodeLine: выводит строку кода с подсветкой токенов.
 function Show-CodeLine {
     param([string]$Line, [string]$Lang, [ConsoleColor]$Base = [ConsoleColor]::Gray)
+    $oldBg = [Console]::BackgroundColor
+    try { [Console]::BackgroundColor = $script:CodeBackColor } catch { }
     $pattern = Get-CodePattern $Lang
-    if (-not $pattern) { Write-Colored $Line $Base; [Console]::WriteLine(); return }
+    if (-not $pattern) { Write-Colored $Line $Base; [Console]::WriteLine(); try { [Console]::BackgroundColor = $oldBg } catch { }; return }
     $colors = @{ comment = 'DarkGreen'; str = 'Yellow'; num = 'Magenta'; kw = 'Cyan'; tag = 'Cyan'; attr = 'Gray' }
     $pos = 0
     foreach ($m in [regex]::Matches($Line, $pattern)) {
@@ -67,6 +70,7 @@ function Show-CodeLine {
     }
     if ($pos -lt $Line.Length) { Write-Colored $Line.Substring($pos) $Base }
     [Console]::WriteLine()
+    try { [Console]::BackgroundColor = $oldBg } catch { }
 }
 
 # Show-Answer: печатает ответ модели, подсвечивая блоки кода в ```.
@@ -95,3 +99,4 @@ function Show-Answer {
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: подсветка шести языков.
+# 26.49.2 (03.12.2026) — фон блоков кода светлее (палитра Gray), восстанавливается после строки.
