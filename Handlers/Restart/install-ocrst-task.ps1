@@ -10,7 +10,7 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\OpenCode\Handlers\Restart\ocrst-run.cmd`""
+$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\AI_Work\OpenCode\Handlers\Restart\ocrst-run.cmd`""
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
 Register-ScheduledTask -TaskName "OpenCodeRestart" -Action $action -Principal $principal -Force | Out-Null

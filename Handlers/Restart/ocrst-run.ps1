@@ -4,7 +4,7 @@
 param([switch]$NoElevate)
 
 $ErrorActionPreference = "Continue"
-$root = "C:\OpenCode\Handlers"
+$root = "C:\AI_Work\OpenCode\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path $root "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -83,7 +83,7 @@ $profiles = @(
     @{ Name = "Confaster"; Port = 5099 }
 )
 foreach ($pr in $profiles) {
-    $pwFile = "C:\OpenCode\Users\$($pr.Name)\password.txt"
+    $pwFile = "C:\AI_Work\OpenCode\Users\$($pr.Name)\password.txt"
     if (-not (Test-Path $pwFile)) { continue }
     $pw = (Get-Content $pwFile -Raw).Trim()
     $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))

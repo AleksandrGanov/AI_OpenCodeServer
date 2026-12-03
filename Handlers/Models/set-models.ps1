@@ -11,7 +11,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$root = "C:\OpenCode\Users\$Profile"
+$root = "C:\AI_Work\OpenCode\Users\$Profile"
 $port = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }[$Profile]
 $pwFile = Join-Path $root "password.txt"
 if (-not (Test-Path $pwFile)) { throw "Не найден пароль: $pwFile" }
@@ -56,7 +56,7 @@ Write-Host "записано: $configPath"
 Write-Host ("разрешено: " + ($Allow -join ", "))
 
 if (-not $NoRestart) {
-    & "C:\OpenCode\Handlers\opencode-control.ps1" -Action restart -Profile $Profile
+    & "C:\AI_Work\OpenCode\Handlers\opencode-control.ps1" -Action restart -Profile $Profile
 }
 
 # Краткое описание функционала файла:

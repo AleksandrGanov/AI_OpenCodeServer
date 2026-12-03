@@ -2,7 +2,7 @@
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
-$root = "C:\OpenCode\Handlers"
+$root = "C:\AI_Work\OpenCode\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path $root "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -57,7 +57,7 @@ function Update-StartScripts {
     param([string]$ExePath)
     $leaf = Split-Path (Split-Path $ExePath -Parent) -Leaf
     $changed = 0
-    foreach ($f in @(Get-ChildItem "C:\OpenCode\Users\*\start.ps1" -ErrorAction SilentlyContinue)) {
+    foreach ($f in @(Get-ChildItem "C:\AI_Work\OpenCode\Users\*\start.ps1" -ErrorAction SilentlyContinue)) {
         $t = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
         $new = [regex]::Replace($t, 'cli\\[^\\]+\\opencode-cli\.exe', ('cli\' + $leaf + '\opencode-cli.exe'))
         if ($new -ne $t) {
@@ -76,12 +76,12 @@ function Update-ModelAllowlist {
     $changed = 0
     foreach ($port in $map.Keys) {
         $n = $map[$port]
-        $f = "C:\OpenCode\Users\$n\config\opencode.json"
+        $f = "C:\AI_Work\OpenCode\Users\$n\config\opencode.json"
         if (-not (Test-Path $f)) { continue }
         try {
             $j = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json
             $oldKeys = @($j.providers.'opencode-go'.models.PSObject.Properties.Name)
-            $pw = (Get-Content "C:\OpenCode\Users\$n\password.txt" -Raw).Trim()
+            $pw = (Get-Content "C:\AI_Work\OpenCode\Users\$n\password.txt" -Raw).Trim()
             $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))
             $r = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/model" -Headers @{ Authorization = "Basic $b64" } -TimeoutSec 20
             $apiIds = @($r.data | Where-Object { $_.providerID -eq 'opencode-go' -and $_.type -eq 'chat' } | ForEach-Object { $_.modelID })

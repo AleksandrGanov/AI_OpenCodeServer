@@ -10,7 +10,7 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$script = "C:\OpenCode\Handlers\Shim\Shim.ps1"
+$script = "C:\AI_Work\OpenCode\Handlers\Shim\Shim.ps1"
 if (-not (Test-Path $script)) { Write-Host "Не найден $script" -ForegroundColor Red; exit 1 }
 
 try { Stop-ScheduledTask -TaskName "ConfasterShim" -ErrorAction SilentlyContinue } catch { }

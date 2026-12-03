@@ -4,7 +4,7 @@
 param([string]$Message = "")
 
 $ErrorActionPreference = "Continue"
-$root = "C:\OpenCode\Handlers"
+$root = "C:\AI_Work\OpenCode\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path $root "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -58,12 +58,12 @@ function Update-Repo {
 if (-not $Message) { $Message = "OpenCodeServer update " + (Get-Date).ToString("yyyy-MM-dd HH:mm") }
 Write-Log ("старт ocupd: " + $Message)
 
-$openCode = "C:\OpenCode"
+$openCode = "C:\AI_Work\OpenCode"
 $server = "\\server\1CLink"
 $cliSrc = Join-Path $openCode "Client"
 $cliDst = Join-Path $server "CLI"
 
-# 1. Репозиторий C:\OpenCode (AI_OpenCodeServer).
+# 1. Репозиторий C:\AI_Work\OpenCode (AI_OpenCodeServer).
 Update-Repo -Path $openCode -Msg $Message
 
 # 2. Выкладка клиентских файлов на сервер.
@@ -92,7 +92,7 @@ Write-Log "готово"
 Write-Host "ocupd: готово"
 
 # Краткое описание функционала файла:
-# Конвейер обновления OpenCode: коммит и push C:\OpenCode, копирование клиентских файлов
+# Конвейер обновления OpenCode: коммит и push C:\AI_Work\OpenCode, копирование клиентских файлов
 # в \\server\1CLink\CLI, коммит и push серверного репозитория, запуск ocrst.
 #
 # Лог изменений:

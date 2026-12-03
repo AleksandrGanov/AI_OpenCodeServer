@@ -5,9 +5,9 @@
 param(
     [int]$Port = 4099,
     [string]$ListenHost = "+",
-    [string]$ConfigPath = "C:\OpenCode\Handlers\Shim\Shim.json",
-    [string]$LogDir = "C:\OpenCode\Handlers\Logs",
-    [string]$PasswordFile = "C:\OpenCode\Users\Confaster\password.txt"
+    [string]$ConfigPath = "C:\AI_Work\OpenCode\Handlers\Shim\Shim.json",
+    [string]$LogDir = "C:\AI_Work\OpenCode\Handlers\Logs",
+    [string]$PasswordFile = "C:\AI_Work\OpenCode\Users\Confaster\password.txt"
 )
 
 $ErrorActionPreference = "Continue"

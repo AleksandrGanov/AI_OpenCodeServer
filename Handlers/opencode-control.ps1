@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
-$root = "C:\OpenCode"
+$root = "C:\AI_Work\OpenCode"
 $users = Join-Path $root "Users"
 
 $profiles = @(
@@ -39,7 +39,7 @@ function Get-PortProcess {
     return $null
 }
 
-# Get-ProfilePath: путь экземпляра внутри C:\OpenCode\Users.
+# Get-ProfilePath: путь экземпляра внутри C:\AI_Work\OpenCode\Users.
 function Get-ProfilePath {
     param($P)
     return (Join-Path $users $P.Name)
@@ -180,4 +180,4 @@ switch ($Action) {
 
 # Краткое описание функционала файла:
 # Утилита контроля OpenCode Server: status/start/stop/restart экземпляров по портам и задачам,
-# установка задач автозапуска от SYSTEM, миграция папок Ganov/1cUser в C:\OpenCode\Users.
+# установка задач автозапуска от SYSTEM, миграция папок Ganov/1cUser в C:\AI_Work\OpenCode\Users.

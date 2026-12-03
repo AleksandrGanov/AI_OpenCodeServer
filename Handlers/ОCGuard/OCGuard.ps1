@@ -6,9 +6,9 @@ param(
     [int]$BackendPort = 5097,
     [string]$ListenHost = "192.168.1.69",
     [string]$BackendHost = "127.0.0.1",
-    [string]$RulesPath = "C:\OpenCode\Handlers\ОCGuard\OCServerRules.md",
-    [string]$LogDir = "C:\OpenCode\Handlers\Logs",
-    [string]$Pipeline = "C:\OpenCode\Handlers\Restart\ocupd.cmd"
+    [string]$RulesPath = "C:\AI_Work\OpenCode\Handlers\ОCGuard\OCServerRules.md",
+    [string]$LogDir = "C:\AI_Work\OpenCode\Handlers\Logs",
+    [string]$Pipeline = "C:\AI_Work\OpenCode\Handlers\Restart\ocupd.cmd"
 )
 
 $ErrorActionPreference = "Continue"
@@ -184,7 +184,7 @@ function Send-Json {
 function Test-PipelineAuth {
     param([string]$Auth)
     if (-not $Auth) { return $false }
-    foreach ($file in @(Get-ChildItem "C:\OpenCode\Users\*\password.txt" -ErrorAction SilentlyContinue)) {
+    foreach ($file in @(Get-ChildItem "C:\AI_Work\OpenCode\Users\*\password.txt" -ErrorAction SilentlyContinue)) {
         $pw = (Get-Content $file.FullName -Raw).Trim()
         $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))
         if ($Auth -eq ("Basic " + $b64)) { return $true }
