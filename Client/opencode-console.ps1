@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.21 от 03.12.2026
+﻿# Версия файла: 26.49.22 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.21"
+$consoleVersion = "26.49.22"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -268,7 +268,7 @@ function Get-MenuCommand {
 
 # Show-Help: справка с нумерованным списком команд.
 function Show-Help {
-    Write-Host "Панель OpenCode. Ввод — после приглашения \">\"; ответ — в этом же окне ниже."
+    Write-Host 'Панель OpenCode. Ввод — после приглашения ">"; ответ — в этом же окне ниже.'
     Write-Host "↑/↓ — история команд. Можно ввести номер пункта."
     foreach ($item in $script:menuItems) {
         Write-Host ("  {0,2}. {1}" -f $item.N, $item.Text)
@@ -459,3 +459,4 @@ finally {
 # 26.49.19 (03.12.2026) — interrupt при выходе с таймаутом 3 с, окно закрывается быстрее.
 # 26.49.20 (03.12.2026) — единый нумерованный список команд на старте, /help и /menu; ввод номера.
 # 26.49.21 (03.12.2026) — резервная модель DeepSeek V4.1 Flash, если сервер не вернул default.
+# 26.49.22 (03.12.2026) — исправлены кавычки в строке справки (ошибка пути H:\...).
