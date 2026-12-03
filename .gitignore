@@ -24,3 +24,4 @@ ChControl/restart.request
 desktop.ini
 ChControl/Rules/guard_*.pid
 ChControl/Rules/ConsoleRules.md
+ChControl/Shim/Shim.json

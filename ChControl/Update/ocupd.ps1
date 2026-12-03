@@ -82,7 +82,7 @@ foreach ($file in @("opencode-console.ps1", "console-defaults.ps1", "show-code.p
 Update-Repo -Path $server -Msg $Message
 
 # 4. Перезапуск серверов через ocrst (задача OpenCodeRestart, без UAC если установлена).
-$ocrst = Join-Path $base "ocrst.cmd"if (Test-Path $ocrst) {
+$ocrst = Join-Path (Split-Path $base) "Restart\ocrst.cmd"if (Test-Path $ocrst) {
     Write-Log "запуск ocrst"
     & $ocrst
 }
