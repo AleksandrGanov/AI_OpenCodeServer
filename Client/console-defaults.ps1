@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.21 от 03.12.2026
+﻿# Версия файла: 26.49.22 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -210,12 +210,20 @@ public static class OCConsoleFont
         $raw = $host.UI.RawUI
         $raw = $host.UI.RawUI
         $fh = $FontHeight
-        $ok = [OCConsoleFont]::Set("Consolas", 0, [int16]$fh)
-        if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", 0, [int16]$fh) }
-        Start-Sleep -Milliseconds 200
-        try { $raw.BufferSize = New-Object Management.Automation.Host.Size($Width, $BufferHeight) } catch { }
+        while ($fh -ge 8) {
+            $ok = [OCConsoleFont]::Set("Consolas", 0, [int16]$fh)
+            if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", 0, [int16]$fh) }
+            Start-Sleep -Milliseconds 150
+            try { $raw.BufferSize = New-Object Management.Automation.Host.Size($Width, $BufferHeight) } catch { }
+            try { $raw.WindowSize = New-Object Management.Automation.Host.Size($Width, $Height) } catch { }
+            Start-Sleep -Milliseconds 150
+            $cw = 0; $ch = 0
+            try { $cw = [OCConsoleFont]::GetColumns(); $ch = [OCConsoleFont]::GetRows() } catch { }
+            if ($cw -eq 0 -or $ch -eq 0) { $cw = $raw.WindowSize.Width; $ch = $raw.WindowSize.Height }
+            if ($cw -eq $Width -and $ch -eq $Height) { break }
+            $fh--
+        }
         try { $raw.WindowTitle = "OpenCode Console" } catch { }
-        try { $raw.WindowSize = New-Object Management.Automation.Host.Size($Width, $Height) } catch { }
         try { [void][OCConsoleFont]::Move(550, 90) } catch { }
         $actual = $raw.WindowSize
         $max = $raw.MaxPhysicalWindowSize
@@ -260,5 +268,7 @@ public static class OCConsoleFont
 # 26.49.19 (03.12.2026) — окно ставится компенсацией фактических строк/колонок до 140x50.
 # 26.49.20 (03.12.2026) — простая установка окна 140x50 без компенсации.
 # 26.49.21 (03.12.2026) — запрос окна +2 строки/колонки с подгонкой по фактическим.
+# 26.49.22 (03.12.2026) — шрифт уменьшается, пока фактические колонки не станут 140.
 # 26.49.20 (03.12.2026) — простая установка окна 140x50 без компенсации.
 # 26.49.21 (03.12.2026) — запрос окна +2 строки/колонки с подгонкой по фактическим.
+# 26.49.22 (03.12.2026) — шрифт уменьшается, пока фактические колонки не станут 140.
