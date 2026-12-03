@@ -15,39 +15,45 @@
                                                          "beam-contributor":  {
                                                                                   "disabled":  true
                                                                               },
-                                                         "hy4-flash":  {
-                                                                           "disabled":  true
-                                                                       },
-                                                         "step-5":  {
-                                                                        "disabled":  true
-                                                                    },
-                                                         "kimi-k3.1-pro":  {
-                                                                               "disabled":  true
-                                                                           },
                                                          "deepseek-v4.1-flash":  {
                                                                                      "disabled":  false
                                                                                  },
+                                                         "deepseek-v4-pro":  {
+                                                                                 "disabled":  true
+                                                                             },
                                                          "gemini-4-argon":  {
                                                                                 "disabled":  true
                                                                             },
-                                                         "glm-5.3-flash":  {
-                                                                               "disabled":  true
-                                                                           },
-                                                         "qwen3.8-flash":  {
-                                                                               "disabled":  true
-                                                                           },
                                                          "glm-5.3":  {
                                                                          "disabled":  false
                                                                      },
+                                                         "glm-5.3-flash":  {
+                                                                               "disabled":  true
+                                                                           },
+                                                         "glm-5.4":  {
+                                                                         "disabled":  true
+                                                                     },
+                                                         "hy4-flash":  {
+                                                                           "disabled":  true
+                                                                       },
                                                          "kimi-k3":  {
                                                                          "disabled":  true
                                                                      },
+                                                         "kimi-k3.1-pro":  {
+                                                                               "disabled":  true
+                                                                           },
+                                                         "minimax-m4":  {
+                                                                            "disabled":  true
+                                                                        },
                                                          "qwen3.7-plus":  {
                                                                               "disabled":  true
                                                                           },
-                                                         "deepseek-v4-pro":  {
-                                                                                 "disabled":  true
-                                                                             }
+                                                         "qwen3.8-flash":  {
+                                                                               "disabled":  true
+                                                                           },
+                                                         "step-5":  {
+                                                                        "disabled":  true
+                                                                    }
                                                      }
                                       }
                   },

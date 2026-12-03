@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.6 от 04.12.2026
+﻿# Версия файла: 26.49.7 от 04.12.2026
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
@@ -69,6 +69,32 @@ function Update-StartScripts {
     return $changed
 }
 
+# Update-ModelAllowlist: оставляет в конфигах только разрешённые модели (flash, glm-5.3).
+function Update-ModelAllowlist {
+    $allow = @("deepseek-v4.1-flash", "glm-5.3")
+    $map = @{ 5097 = "Ganov"; 5098 = "1cUser"; 5099 = "Confaster" }
+    $changed = 0
+    foreach ($port in $map.Keys) {
+        $n = $map[$port]
+        $f = "C:\OpenCode\Users\$n\config\opencode.json"
+        if (-not (Test-Path $f)) { continue }
+        try {
+            $j = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json
+            $oldKeys = @($j.providers.'opencode-go'.models.PSObject.Properties.Name)
+            $pw = (Get-Content "C:\OpenCode\Users\$n\password.txt" -Raw).Trim()
+            $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))
+            $r = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/model" -Headers @{ Authorization = "Basic $b64" } -TimeoutSec 20
+            $apiIds = @($r.data | Where-Object { $_.providerID -eq 'opencode-go' -and $_.type -eq 'chat' } | ForEach-Object { $_.modelID })
+            $ids = @($oldKeys + $apiIds | Sort-Object -Unique)
+            $models = [ordered]@{}
+            foreach ($id in $ids) { $models[$id] = [ordered]@{ disabled = ($allow -notcontains $id) } }
+            $j.providers.'opencode-go'.models = $models
+            [IO.File]::WriteAllText($f, ($j | ConvertTo-Json -Depth 100), (New-Object Text.UTF8Encoding($false)))
+            $changed++
+        } catch { Write-Log ("allowlist: ошибка " + $n + ": " + $_.Exception.Message) }
+    }
+    return $changed
+}
 # Test-AppVersion: при повышении версии приложения обновляет пути start.ps1 и перезапускает серверы.
 function Test-AppVersion {
     $app = Get-AppBinary
@@ -84,6 +110,12 @@ function Test-AppVersion {
         Write-Log "перезапуск серверов после обновления"
         Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$root\Restart\ocrst-run.cmd`"" -WindowStyle Hidden -Wait
         Write-Log "перезапуск завершён"
+        $al = Update-ModelAllowlist
+        if ($al -gt 0) {
+            Write-Log ("allowlist обновлён: " + $al + " профилей; перезапуск")
+            Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$root\Restart\ocrst-run.cmd`"" -WindowStyle Hidden -Wait
+            Write-Log "перезапуск после allowlist завершён"
+        }
     }
     elseif ($prev -ne $cur) {
         [IO.File]::WriteAllText($stateFile, $cur, (New-Object Text.UTF8Encoding($false)))

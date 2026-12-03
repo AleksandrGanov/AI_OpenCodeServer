@@ -13,7 +13,7 @@ $logFile = Join-Path $logDir ("server_" + (Get-Date).ToString("yyyyMMdd_HHmmss")
 Get-ChildItem $logDir -Filter "server_*.log" -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 |
     Remove-Item -Force -ErrorAction SilentlyContinue
-& "C:\Users\gaa80\AppData\Roaming\ai.opencode.desktop\cli\2.4.3-x64\opencode-cli.exe" serve --hostname 127.0.0.1 --port 5098 *> $logFile
+& "C:\Users\gaa80\AppData\Roaming\ai.opencode.desktop\cli\2.4.4-x64\opencode-cli.exe" serve --hostname 127.0.0.1 --port 5098 *> $logFile
 
 # Краткое описание функционала файла:
 # Запускает отдельный экземпляр OpenCode для консоли программиста: своя база и конфиг,
