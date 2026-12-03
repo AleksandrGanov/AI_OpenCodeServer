@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.48 от 03.12.2026
+﻿# Версия файла: 26.49.49 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:AnswerColor = [ConsoleColor]::White
-$consoleVersion = "26.49.48"
+$consoleVersion = "26.49.49"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -155,7 +155,10 @@ if (Test-Path $defaultsScript) {
     . $defaultsScript
     $showCodeScript = Join-Path $defaultsDir "show-code.ps1"
     if (Test-Path $showCodeScript) { . $showCodeScript }
-    if (-not $Prompt) { Set-ConsoleLayout -Width 140 -Height 50 -FontHeight 14 }
+    if (-not $Prompt) {
+        Set-ConsoleLayout -Width 140 -Height 50 -FontHeight 14
+        Write-Log ("окно: " + $script:WindowWidthUsed + "x" + $script:WindowHeightUsed + ", шрифт " + $script:FontHeightUsed)
+    }
 }
 else {
     Write-Log "console-defaults.ps1 не найден" "ERROR"
@@ -805,3 +808,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.46 (03.12.2026) — под ответом серым выводится время ответа.
 # 26.49.47 (03.12.2026) — подсветка кода C#, Python, JS, 1С, HTML, XML в ответах.
 # 26.49.48 (03.12.2026) — при таймауте ответа автоматический повтор запроса один раз.
+# 26.49.49 (03.12.2026) — в лог пишутся фактические окно и шрифт.

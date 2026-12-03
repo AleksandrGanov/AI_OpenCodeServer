@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.8 от 03.12.2026
+﻿# Версия файла: 26.49.9 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -160,6 +160,9 @@ public static class OCConsoleFont
         try { $raw.WindowSize = New-Object Management.Automation.Host.Size($w, $h) } catch { }
         try { $raw.WindowTitle = "OpenCode Console" } catch { }
         try { [void][OCConsoleFont]::Move(550, 90) } catch { }
+        $script:FontHeightUsed = $fh
+        $script:WindowWidthUsed = $w
+        $script:WindowHeightUsed = $h
         Set-ConsoleRegistryPrefs -Width $w -Height $h -FontHeight $fh -BufferHeight $BufferHeight
         $script:AnswerColor = if ([OCConsoleFont]::SetPalette(6, 226, 239, 16)) { [ConsoleColor]::DarkYellow } else { [ConsoleColor]::Yellow }
         $script:CodeBackColor = if ([OCConsoleFont]::SetPalette(7, 56, 56, 56)) { [ConsoleColor]::Gray } else { [ConsoleColor]::Black }
@@ -183,3 +186,4 @@ public static class OCConsoleFont
 # 26.49.6 (03.12.2026) — минимальный шрифт подбора — 8.
 # 26.49.7 (03.12.2026) — палитра Gray = RGB 56,56,56 для фона блоков кода.
 # 26.49.8 (03.12.2026) — цвет ответов RGB 226,239,16.
+# 26.49.9 (03.12.2026) — фактические окно и шрифт сохраняются для журнала.
