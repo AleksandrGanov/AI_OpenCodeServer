@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.53 от 03.12.2026
+﻿# Версия файла: 26.49.54 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:AnswerColor = [ConsoleColor]::White
-$consoleVersion = "26.49.53"
+$consoleVersion = "26.49.54"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -149,6 +149,36 @@ function Install-CloseCountdown {
 if (-not $Prompt) { Install-CloseCountdown -Seconds 3 }
 
 # Единые параметры окна: шрифт, размеры, цвета, QuickEdit/InsertMode, позиция.
+# CliConf.json: размеры окна конкретного пользователя рядом с консолью.
+$script:CliConfDir = if ($PSScriptRoot) { $PSScriptRoot } else { "H:\1CLink\CLI" }
+$script:CliConfPath = Join-Path $script:CliConfDir "CliConf.json"
+
+# Get-CliSize: возвращает сохранённые размеры пользователя или $null.
+function Get-CliSize {
+    param([string]$Name)
+    if (-not (Test-Path $script:CliConfPath)) { return $null }
+    try {
+        $j = Get-Content $script:CliConfPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $e = $j.users.$Name
+        if ($e) { return $e }
+    } catch { }
+    return $null
+}
+
+# Save-CliSize: сохраняет текущие размеры окна пользователя в CliConf.json.
+function Save-CliSize {
+    try {
+        $obj = $null
+        if (Test-Path $script:CliConfPath) { $obj = Get-Content $script:CliConfPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+        if (-not $obj) { $obj = [pscustomobject]@{} }
+        if (-not $obj.users) { $obj | Add-Member -Force -NotePropertyName users -NotePropertyValue ([pscustomobject]@{}) }
+        $ws = $host.UI.RawUI.WindowSize
+        $bs = $host.UI.RawUI.BufferSize
+        $val = [pscustomobject]@{ width = [int]$ws.Width; height = [int]$ws.Height; bufferHeight = [int]$bs.Height; fontHeight = [int]$script:FontHeightUsed }
+        $obj.users | Add-Member -Force -NotePropertyName $env:USERNAME -NotePropertyValue $val
+        [IO.File]::WriteAllText($script:CliConfPath, ($obj | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+    } catch { }
+}
 $defaultsDir = if ($PSScriptRoot) { $PSScriptRoot } else { "H:\1CLink\CLI" }
 $defaultsScript = Join-Path $defaultsDir "console-defaults.ps1"
 if (Test-Path $defaultsScript) {
@@ -156,7 +186,9 @@ if (Test-Path $defaultsScript) {
     $showCodeScript = Join-Path $defaultsDir "show-code.ps1"
     if (Test-Path $showCodeScript) { . $showCodeScript }
     if (-not $Prompt) {
-        Set-ConsoleLayout -Width 140 -Height 50 -FontHeight 14
+        $sz = Get-CliSize $env:USERNAME
+        if ($sz) { Set-ConsoleLayout -Width ([int]$sz.width) -Height ([int]$sz.height) -FontHeight ([int]$sz.fontHeight) -BufferHeight ([int]$sz.bufferHeight) }
+        else { Set-ConsoleLayout -Width 140 -Height 50 -FontHeight 14 }
         $fact = 0
         try { $fact = [OCConsoleFont]::GetColumns() } catch { }
         Write-Log ("окно: " + $script:WindowWidthUsed + "x" + $script:WindowHeightUsed + ", шрифт " + $script:FontHeightUsed + ", фактически колонок " + $fact + ", экран до " + $script:MaxColsUsed + "x" + $script:MaxRowsUsed)
@@ -634,6 +666,7 @@ while ($true) {
             $null = Send-Rules -SessionID $Session -Caption "Обновление правил" -Force
         }
     } catch { }
+    Save-CliSize
     $line = Read-LineWithHistory -Prompt "> "
     if ($null -eq $line) { break }
     $line = $line.Trim()
@@ -758,6 +791,7 @@ while ($true) {
 }
 finally {
     try { $null = Invoke-Api -Method Post -Path "/api/session/$Session/interrupt" -TimeoutSec 3 } catch { }
+    Save-CliSize
     if ($script:TrayIcon) { try { $script:TrayIcon.Visible = $false; $script:TrayIcon.Dispose() } catch { } }
     Write-Log "выход"
 }
@@ -816,3 +850,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.51 (03.12.2026) — цвета стартовых строк и справки.
 # 26.49.52 (03.12.2026) — в лог добавлен максимум экрана.
 # 26.49.53 (03.12.2026) — в лог добавлены фактические колонки буфера.
+# 26.49.54 (03.12.2026) — CliConf.json: размеры окна сохраняются по пользователю.

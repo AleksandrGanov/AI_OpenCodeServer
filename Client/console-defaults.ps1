@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.18 от 03.12.2026
+﻿# Версия файла: 26.49.19 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -176,6 +176,14 @@ public static class OCConsoleFont
         return SetWindowPos(h, IntPtr.Zero, x, y, outerW, outerH, 0x0004);
     }
 
+    public static int GetRows()
+    {
+        IntPtr outH = GetStdHandle(-11);
+        CONSOLE_SCREEN_BUFFER_INFO bi;
+        if (!GetConsoleScreenBufferInfo(outH, out bi)) return 0;
+        return bi.srWindow.Bottom - bi.srWindow.Top + 1;
+    }
+
     public static int GetColumns()
     {
         IntPtr outH = GetStdHandle(-11);
@@ -206,13 +214,21 @@ public static class OCConsoleFont
         if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", 0, [int16]$fh) }
         Start-Sleep -Milliseconds 200
         try { $raw.BufferSize = New-Object Management.Automation.Host.Size($Width, $BufferHeight) } catch { }
-        try { [void][OCConsoleFont]::ResizeTo([int16]$Width, [int16]$Height, 550, 90) } catch { }
         try { $raw.WindowTitle = "OpenCode Console" } catch { }
-        Start-Sleep -Milliseconds 200
-        $actual = $raw.WindowSize
-        if ($actual.Width -lt $Width -or $actual.Height -lt $Height) {
-            try { $raw.WindowSize = New-Object Management.Automation.Host.Size($Width, $Height); $actual = $raw.WindowSize } catch { }
+        $tw = $Width
+        $th = $Height
+        for ($try = 1; $try -le 4; $try++) {
+            try { $raw.WindowSize = New-Object Management.Automation.Host.Size($tw, $th) } catch { }
+            Start-Sleep -Milliseconds 150
+            $cw = 0; $ch = 0
+            try { $cw = [OCConsoleFont]::GetColumns(); $ch = [OCConsoleFont]::GetRows() } catch { }
+            if ($cw -eq 0 -or $ch -eq 0) { $cw = $raw.WindowSize.Width; $ch = $raw.WindowSize.Height }
+            if ($cw -eq $Width -and $ch -eq $Height) { break }
+            $tw = $tw + ($Width - $cw)
+            $th = $th + ($Height - $ch)
         }
+        try { [void][OCConsoleFont]::Move(550, 90) } catch { }
+        $actual = $raw.WindowSize
         $max = $raw.MaxPhysicalWindowSize
         $script:MaxColsUsed = [int]$max.Width
         $script:MaxRowsUsed = [int]$max.Height
@@ -252,3 +268,4 @@ public static class OCConsoleFont
 # 26.49.16 (03.12.2026) — пиксели считаются по текущей сетке символов (клиент/колонки).
 # 26.49.17 (03.12.2026) — резервная установка размера окна, если пиксельный вариант не дал 140x50.
 # 26.49.18 (03.12.2026) — ResizeTo повторяет подгонку по фактическим колонкам буфера.
+# 26.49.19 (03.12.2026) — окно ставится компенсацией фактических строк/колонок до 140x50.
