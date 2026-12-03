@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.15 от 03.12.2026
+﻿# Версия файла: 26.49.17 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -142,7 +142,17 @@ public static class OCConsoleFont
     private static extern int GetSystemMetrics(int index);
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetCurrentConsoleFontEx(IntPtr hConsoleOutput, bool bMaximumWindow, ref CONSOLE_FONT_INFO_EX cfi);
+    private static extern bool GetConsoleScreenBufferInfo(IntPtr hConsoleOutput, out CONSOLE_SCREEN_BUFFER_INFO info);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CONSOLE_SCREEN_BUFFER_INFO
+    {
+        public COORD dwSize;
+        public COORD dwCursorPosition;
+        public ushort wAttributes;
+        public SMALL_RECT srWindow;
+        public COORD dwMaximumWindowSize;
+    }
 
     // ResizeTo: задаёт окну точный размер в символах и позицию в пикселях.
     public static bool ResizeTo(short cols, short rows, int x, int y)
@@ -150,20 +160,20 @@ public static class OCConsoleFont
         IntPtr h = GetConsoleWindow();
         IntPtr outH = GetStdHandle(-11);
         if (h == IntPtr.Zero || outH == IntPtr.Zero) return false;
-        CONSOLE_FONT_INFO_EX fi = new CONSOLE_FONT_INFO_EX();
-        fi.cbSize = (uint)Marshal.SizeOf(typeof(CONSOLE_FONT_INFO_EX));
-        if (!GetCurrentConsoleFontEx(outH, false, ref fi)) return false;
-        int cw = fi.dwFontSize.X;
-        int ch = fi.dwFontSize.Y;
-        if (cw <= 0 || ch <= 0) return false;
+        CONSOLE_SCREEN_BUFFER_INFO bi;
+        if (!GetConsoleScreenBufferInfo(outH, out bi)) return false;
+        int colsNow = bi.srWindow.Right - bi.srWindow.Left + 1;
+        int rowsNow = bi.srWindow.Bottom - bi.srWindow.Top + 1;
+        if (colsNow <= 0 || rowsNow <= 0) return false;
         RECT cr, wr;
         if (!GetClientRect(h, out cr) || !GetWindowRect(h, out wr)) return false;
-        int dx = (wr.Right - wr.Left) - (cr.Right - cr.Left);
-        int dy = (wr.Bottom - wr.Top) - (cr.Bottom - cr.Top);
-        int sb = GetSystemMetrics(2);
-        int w = cols * cw + dx + sb;
-        int hgt = rows * ch + dy;
-        return SetWindowPos(h, IntPtr.Zero, x, y, w, hgt, 0x0004);
+        double cellW = (double)(cr.Right - cr.Left) / colsNow;
+        double cellH = (double)(cr.Bottom - cr.Top) / rowsNow;
+        int clientW = (int)Math.Ceiling(cols * cellW);
+        int clientH = (int)Math.Ceiling(rows * cellH);
+        int outerW = (wr.Right - wr.Left) + (clientW - (cr.Right - cr.Left));
+        int outerH = (wr.Bottom - wr.Top) + (clientH - (cr.Bottom - cr.Top));
+        return SetWindowPos(h, IntPtr.Zero, x, y, outerW, outerH, 0x0004);
     }
 
     public static bool Set(string face, short width, short height)
@@ -192,6 +202,9 @@ public static class OCConsoleFont
         try { $raw.WindowTitle = "OpenCode Console" } catch { }
         Start-Sleep -Milliseconds 200
         $actual = $raw.WindowSize
+        if ($actual.Width -lt $Width -or $actual.Height -lt $Height) {
+            try { $raw.WindowSize = New-Object Management.Automation.Host.Size($Width, $Height); $actual = $raw.WindowSize } catch { }
+        }
         $max = $raw.MaxPhysicalWindowSize
         $script:MaxColsUsed = [int]$max.Width
         $script:MaxRowsUsed = [int]$max.Height
@@ -228,3 +241,5 @@ public static class OCConsoleFont
 # 26.49.13 (03.12.2026) — подбор шрифта по MaxPhysicalWindowSize с паузой; в лог пишется максимум экрана.
 # 26.49.14 (03.12.2026) — ширина шрифта выбирается системой (X=0), чтобы Lucida/Consolas меняли размер.
 # 26.49.15 (03.12.2026) — окно задаётся в пикселях по размеру шрифта (ResizeTo 140x50 на 550x90).
+# 26.49.16 (03.12.2026) — пиксели считаются по текущей сетке символов (клиент/колонки).
+# 26.49.17 (03.12.2026) — резервная установка размера окна, если пиксельный вариант не дал 140x50.
