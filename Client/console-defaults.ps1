@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.11 от 03.12.2026
+﻿# Версия файла: 26.49.12 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -16,6 +16,7 @@ function Set-ConsoleRegistryPrefs {
         "HKCU:\Console",
         "HKCU:\Console\C:_Windows_System32_WindowsPowerShell_v1.0_powershell.exe"
     )
+    Get-ChildItem "HKCU:\Console" -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match "OpenCode" } | ForEach-Object { $keys += $_.PSPath }
     $dword = @{
         FontFamily       = 54
         FontWeight       = 400
@@ -200,3 +201,4 @@ public static class OCConsoleFont
 # 26.49.9 (03.12.2026) — фактические окно и шрифт сохраняются для журнала.
 # 26.49.10 (03.12.2026) — шрифт уменьшается до точного окна 140x50 (проверка реальным размером).
 # 26.49.11 (03.12.2026) — цвет ответов RGB 226,239,216.
+# 26.49.12 (03.12.2026) — параметры пишутся и в ключи ярлыков OpenCode.
