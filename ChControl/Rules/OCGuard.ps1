@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.8 от 03.12.2026
+﻿# Версия файла: 26.49.9 от 03.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -78,7 +78,18 @@ function Get-RulesText {
     if (-not (Test-Path $p)) { return $null }
     try {
         $text = [string](Get-Content $p -Raw -Encoding UTF8)
-        if ($text) { return [pscustomobject]@{ Text = $text; Path = $p } }
+        if (-not $text) { return $null }
+        # Подключаем файлы правил, на которые ссылается AGENTS.md (например, BaseRules.md).
+        foreach ($m in [regex]::Matches($text, '(?i)[A-Z]:\\[^"''<>|\r\n]*?\.md')) {
+            $ref = $m.Value.Trim()
+            if (Test-Path $ref) {
+                try {
+                    $extra = [string](Get-Content $ref -Raw -Encoding UTF8)
+                    if ($extra) { $text = $text + "`r`n`r`n--- " + $ref + " ---`r`n" + $extra }
+                } catch { }
+            }
+        }
+        return [pscustomobject]@{ Text = $text; Path = $p }
     } catch { }
     return $null
 }
@@ -309,4 +320,5 @@ while ($listener.IsListening) {
 # 26.49.6 (03.12.2026) - разрешённые пространства: C:, G:, H:, I:, \\server\1CLinkFiles; остальное отклоняется.
 # 26.49.7 (03.12.2026) - GET /guard/rules: отдаёт AGENTS.md по пути из Rules\AGENTS.json.
 # 26.49.8 (03.12.2026) - запрет вопросов о списке проектов: ответ «я работаю только в рамках 1CLink».
+# 26.49.9 (03.12.2026) - /guard/rules добавляет файлы, на которые ссылается AGENTS.md (BaseRules.md).
 
