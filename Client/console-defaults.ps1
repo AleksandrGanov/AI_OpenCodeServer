@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.4 от 03.12.2026
+﻿# Версия файла: 26.49.6 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -44,7 +44,6 @@ function Set-ConsoleRegistryPrefs {
 # и записывает их в реестр для новых окон. Размер подгоняется под экран.
 function Set-ConsoleLayout {
     param([int]$Width = 140, [int]$Height = 50, [int]$FontHeight = 14, [int]$BufferHeight = 5000)
-    Set-ConsoleRegistryPrefs -Width $Width -Height $Height -FontHeight $FontHeight -BufferHeight $BufferHeight
 
     try {
         [Console]::ForegroundColor = [ConsoleColor]::Gray
@@ -144,13 +143,16 @@ public static class OCConsoleFont
     }
 }
 '@ -ErrorAction Stop
-        $fw = [int16][Math]::Round($FontHeight / 2)
-        $ok = [OCConsoleFont]::Set("Consolas", $fw, [int16]$FontHeight)
-        if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", $fw, [int16]$FontHeight) }
-    } catch { }
-
-    try {
         $raw = $host.UI.RawUI
+        $fh = $FontHeight
+        while ($fh -ge 8) {
+            $fw = [int16][Math]::Round($fh / 2)
+            $ok = [OCConsoleFont]::Set("Consolas", $fw, [int16]$fh)
+            if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", $fw, [int16]$fh) }
+            $max = $raw.MaxPhysicalWindowSize
+            if ($max.Width -ge $Width -and $max.Height -ge $Height) { break }
+            $fh--
+        }
         $max = $raw.MaxPhysicalWindowSize
         $w = [Math]::Max(80, [Math]::Min($Width, [int]$max.Width))
         $h = [Math]::Max(25, [Math]::Min($Height, [int]$max.Height))
@@ -158,6 +160,7 @@ public static class OCConsoleFont
         try { $raw.WindowSize = New-Object Management.Automation.Host.Size($w, $h) } catch { }
         try { $raw.WindowTitle = "OpenCode Console" } catch { }
         try { [void][OCConsoleFont]::Move(550, 90) } catch { }
+        Set-ConsoleRegistryPrefs -Width $w -Height $h -FontHeight $fh -BufferHeight $BufferHeight
         $script:AnswerColor = if ([OCConsoleFont]::SetPalette(6, 255, 251, 237)) { [ConsoleColor]::DarkYellow } else { [ConsoleColor]::White }
     } catch { }
 
@@ -175,3 +178,5 @@ public static class OCConsoleFont
 # 26.49.2 (03.12.2026) — значения: Consolas 14, окно 140x50, буфер 5000, серый текст, позиция 550x90.
 # 26.49.3 (03.12.2026) — цвет ответа модели RGB 255,251,237 через палитру (DarkYellow).
 # 26.49.4 (03.12.2026) — резервный цвет ответа: белый, если палитра недоступна.
+# 26.49.5 (03.12.2026) — подбор шрифта до точного окна 140x50; реестр пишется после применения.
+# 26.49.6 (03.12.2026) — минимальный шрифт подбора — 8.

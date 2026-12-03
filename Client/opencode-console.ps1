@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.47 от 03.12.2026
+﻿# Версия файла: 26.49.48 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:AnswerColor = [ConsoleColor]::White
-$consoleVersion = "26.49.47"
+$consoleVersion = "26.49.48"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -718,24 +718,35 @@ while ($true) {
         continue
     }
 
-    try {
-        $answer = Send-Prompt -SessionID $Session -Text $line
+    $answer = $null
+    for ($attempt = 1; $attempt -le 2; $attempt++) {
+        try {
+            $answer = Send-Prompt -SessionID $Session -Text $line
+            break
+        }
+        catch {
+            Write-Log ("ошибка: " + $_.Exception.ToString()) "ERROR"
+            if ($_.Exception.Message -like "*таймаут ожидания*" -and $attempt -eq 1) {
+                Write-Host "Нет ответа за 180 с — повторяю запрос..." -ForegroundColor Yellow
+                try { $null = Invoke-Api -Method Post -Path "/api/session/$Session/interrupt" -TimeoutSec 10 } catch { }
+                continue
+            }
+            if ($_.Exception.Message -eq "я работаю только в рамках 1CLink") {
+                Write-Host "я работаю только в рамках 1CLink" -ForegroundColor Yellow
+            }
+            else {
+                Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
+                Write-Host "Можно продолжить или ввести /interrupt." -ForegroundColor DarkGray
+            }
+        }
+    }
+    if ($answer) {
         $lastAnswer = $answer
         Write-Host ""
         if (Get-Command Show-Answer -ErrorAction SilentlyContinue) { Show-Answer -Text $answer -Base $script:AnswerColor }
         else { Write-Host $answer -ForegroundColor $script:AnswerColor }
         Write-Host ("время ответа {0} сек" -f $script:LastAnswerSeconds) -ForegroundColor DarkGray
         Write-Host ""
-    }
-    catch {
-        Write-Log ("ошибка: " + $_.Exception.ToString()) "ERROR"
-        if ($_.Exception.Message -eq "я работаю только в рамках 1CLink") {
-            Write-Host "я работаю только в рамках 1CLink" -ForegroundColor Yellow
-        }
-        else {
-            Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
-            Write-Host "Можно продолжить или ввести /interrupt." -ForegroundColor DarkGray
-        }
     }
 }
 }
@@ -793,3 +804,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.45 (03.12.2026) — цвет ответа модели RGB 255,251,237 (палитра).
 # 26.49.46 (03.12.2026) — под ответом серым выводится время ответа.
 # 26.49.47 (03.12.2026) — подсветка кода C#, Python, JS, 1С, HTML, XML в ответах.
+# 26.49.48 (03.12.2026) — при таймауте ответа автоматический повтор запроса один раз.
