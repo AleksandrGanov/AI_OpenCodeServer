@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.37 от 03.12.2026
+﻿# Версия файла: 26.49.38 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.37"
+$consoleVersion = "26.49.38"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -492,17 +492,18 @@ function Set-ClipboardText {
 # Единый нумерованный список команд для старта, /help и /menu.
 $script:menuItems = @(
     @{ N = 1;  Cmd = "/help";      Text = "/help       эта справка" },
-    @{ N = 2;  Cmd = "/menu";      Text = "/menu       нумерованное меню" },
-    @{ N = 3;  Cmd = "/models";    Text = "/models     список моделей" },
-    @{ N = 4;  Cmd = "/getmodel";  Text = "/getmodel   выбрать модель по номеру" },
-    @{ N = 5;  Cmd = "/new";       Text = "/new        новая сессия" },
-    @{ N = 6;  Cmd = "/id";        Text = "/id         ID текущей сессии" },
-    @{ N = 7;  Cmd = "/paste";     Text = "/paste      вставить из буфера обмена" },
-    @{ N = 8;  Cmd = "/copy";      Text = "/copy       скопировать последний ответ" },
-    @{ N = 9;  Cmd = "/interrupt"; Text = "/interrupt  прервать текущий ответ" },
-    @{ N = 10; Cmd = "/pipeline";  Text = "/pipeline   запустить конвейер обновлений" },
-    @{ N = 11; Cmd = "/exit";      Text = "/exit       выход" }
+    @{ N = 2;  Cmd = "/models";    Text = "/models     список моделей" },
+    @{ N = 3;  Cmd = "/getmodel";  Text = "/getmodel   выбрать модель по номеру" },
+    @{ N = 4;  Cmd = "/new";       Text = "/new        новая сессия" },
+    @{ N = 5;  Cmd = "/id";        Text = "/id         ID текущей сессии" },
+    @{ N = 6;  Cmd = "/paste";     Text = "/paste      вставить из буфера обмена" },
+    @{ N = 7;  Cmd = "/copy";      Text = "/copy       скопировать последний ответ" },
+    @{ N = 8;  Cmd = "/interrupt"; Text = "/interrupt  прервать текущий ответ" },
+    @{ N = 9;  Cmd = "/pipeline";  Text = "/pipeline   запустить конвейер обновлений" },
+    @{ N = 10; Cmd = "/exit";      Text = "/exit       выход" },
+    @{ N = 11; Cmd = "/exm";       Text = "/exm        выход из меню" }
 )
+$script:menuMode = $false
 
 # Get-MenuCommand: по номеру пункта возвращает команду или пустую строку.
 function Get-MenuCommand {
@@ -515,7 +516,7 @@ function Get-MenuCommand {
 # Show-Help: справка с нумерованным списком команд.
 function Show-Help {
     Write-Host 'Панель OpenCode. Ввод — после приглашения ">"; ответ — в этом же окне ниже.'
-    Write-Host "↑/↓ — история команд. Номера пунктов — только после /menu."
+    Write-Host "↑/↓ — история команд."
     foreach ($item in $script:menuItems) {
         Write-Host ("  {0,2}. {1}" -f $item.N, $item.Text)
     }
@@ -618,7 +619,7 @@ $rulesOk = Send-Rules -SessionID $Session
 Write-Host "Сессия: $Session"
 if ($rulesOk) { Write-Host "Правила: из конфигурации сервера" -ForegroundColor DarkGray }
 Show-Help
-Write-Host ""
+Write-Host '/menu чтобы войти в режим "меню"' -ForegroundColor Cyan
 $lastAnswer = ""
 
 try {
@@ -633,7 +634,23 @@ while ($true) {
     if ($line -eq "/clear") { Clear-Host; continue }
 
 
-    if ($line -eq "/menu") { $line = Show-Menu; if (-not $line) { continue } }
+    if ($script:menuMode -and $line -match '^\d+$') {
+        $mapped = Get-MenuCommand $line
+        if (-not $mapped) { Write-Host "Нет такого пункта" -ForegroundColor Yellow; continue }
+        $line = $mapped
+    }
+    if ($line -eq "/menu") {
+        $script:menuMode = $true
+        Write-Host "режим меню" -ForegroundColor DarkRed
+        Show-Help
+        continue
+    }
+    if ($line -eq "/exm") {
+        if ($script:menuMode) { $script:menuMode = $false; Write-Host "выход из меню" -ForegroundColor DarkGray }
+        else { Write-Host "меню не активно" -ForegroundColor Yellow }
+        continue
+    }
+
     if ($line -eq "/exit" -or $line -eq "/quit") { break }
     if ($line -eq "/help") { Show-Help; continue }
     if ($line -eq "/models" -or $line -eq "/model") { Show-Models; continue }
@@ -760,3 +777,4 @@ finally {
 # 26.49.35 (03.12.2026) — перед каждым запросом проверка хэша правил; при изменении «Обновление правил».
 # 26.49.36 (03.12.2026) — правила приходят из конфигурации сервера (instructions); отправка правил из консоли убрана.
 # 26.49.37 (03.12.2026) — номера пунктов работают только после /menu; иначе число уходит модели.
+# 26.49.38 (03.12.2026) — режим меню: /menu вход, «режим меню» тёмно-красным, /exm выход; подсказка входа.
