@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.17 от 03.12.2026
+﻿# Версия файла: 26.49.18 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -176,6 +176,14 @@ public static class OCConsoleFont
         return SetWindowPos(h, IntPtr.Zero, x, y, outerW, outerH, 0x0004);
     }
 
+    public static int GetColumns()
+    {
+        IntPtr outH = GetStdHandle(-11);
+        CONSOLE_SCREEN_BUFFER_INFO bi;
+        if (!GetConsoleScreenBufferInfo(outH, out bi)) return 0;
+        return bi.srWindow.Right - bi.srWindow.Left + 1;
+    }
+
     public static bool Set(string face, short width, short height)
     {
         IntPtr h = GetStdHandle(-11);
@@ -243,3 +251,4 @@ public static class OCConsoleFont
 # 26.49.15 (03.12.2026) — окно задаётся в пикселях по размеру шрифта (ResizeTo 140x50 на 550x90).
 # 26.49.16 (03.12.2026) — пиксели считаются по текущей сетке символов (клиент/колонки).
 # 26.49.17 (03.12.2026) — резервная установка размера окна, если пиксельный вариант не дал 140x50.
+# 26.49.18 (03.12.2026) — ResizeTo повторяет подгонку по фактическим колонкам буфера.
