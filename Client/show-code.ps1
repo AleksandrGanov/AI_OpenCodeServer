@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.2 от 03.12.2026
+﻿# Версия файла: 26.49.3 от 03.12.2026
 # Название файла: show-code.ps1
 # Подсветка кода в ответах консоли: C#, Python, JavaScript, 1С, HTML, XML.
 
@@ -52,7 +52,7 @@ function Get-CodePattern {
 
 # Show-CodeLine: выводит строку кода с подсветкой токенов.
 function Show-CodeLine {
-    param([string]$Line, [string]$Lang, [ConsoleColor]$Base = [ConsoleColor]::Gray)
+    param([string]$Line, [string]$Lang, [ConsoleColor]$Base = [ConsoleColor]::Gray, [int]$Width = 0)
     $oldBg = [Console]::BackgroundColor
     try { [Console]::BackgroundColor = $script:CodeBackColor } catch { }
     $pattern = Get-CodePattern $Lang
@@ -69,6 +69,7 @@ function Show-CodeLine {
         $pos = $m.Index + $m.Length
     }
     if ($pos -lt $Line.Length) { Write-Colored $Line.Substring($pos) $Base }
+    if ($Width -gt $Line.Length) { Write-Colored (" " * ($Width - $Line.Length)) $Base }
     [Console]::WriteLine()
     try { [Console]::BackgroundColor = $oldBg } catch { }
 }
@@ -80,15 +81,28 @@ function Show-Answer {
     $lines = $Text -split "`r?`n"
     $inCode = $false
     $lang = 'text'
+    $code = New-Object System.Collections.ArrayList
     foreach ($ln in $lines) {
         if (-not $inCode -and $ln -match '^\s*```\s*([A-Za-z#+0-9Сс._-]*)') {
             $inCode = $true
             $lang = Resolve-CodeLang $Matches[1]
+            $code = New-Object System.Collections.ArrayList
             continue
         }
-        if ($inCode -and $ln -match '^\s*```\s*$') { $inCode = $false; continue }
-        if ($inCode) { Show-CodeLine -Line $ln -Lang $lang -Base $Base }
+        if ($inCode -and $ln -match '^\s*```\s*$') {
+            $width = 0
+            foreach ($cl in $code) { if ($cl.Length -gt $width) { $width = $cl.Length } }
+            foreach ($cl in $code) { Show-CodeLine -Line $cl -Lang $lang -Base $Base -Width $width }
+            $inCode = $false
+            continue
+        }
+        if ($inCode) { [void]$code.Add(($ln -replace "`t", "    ")) }
         else { Write-Colored $ln $Base; [Console]::WriteLine() }
+    }
+    if ($inCode -and $code.Count -gt 0) {
+        $width = 0
+        foreach ($cl in $code) { if ($cl.Length -gt $width) { $width = $cl.Length } }
+        foreach ($cl in $code) { Show-CodeLine -Line $cl -Lang $lang -Base $Base -Width $width }
     }
 }
 
@@ -100,3 +114,4 @@ function Show-Answer {
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: подсветка шести языков.
 # 26.49.2 (03.12.2026) — фон блоков кода светлее (палитра Gray), восстанавливается после строки.
+# 26.49.3 (03.12.2026) — блок кода заливается прямоугольником по самой широкой строке.
