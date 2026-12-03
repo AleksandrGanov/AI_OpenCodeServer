@@ -22,7 +22,8 @@ user-srv/auth-utf8.json
 *.log
 Handler/restart.request
 desktop.ini
-Handler/Rules/guard_*.pid
-Handler/Rules/ConsoleRules.md
+Handler/ОCGuard/guard_*.pid
+Handler/ОCGuard/ConsoleRules.md
 Handler/Shim/Shim.json
+
 
