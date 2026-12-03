@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.45 от 03.12.2026
+﻿# Версия файла: 26.49.46 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:AnswerColor = [ConsoleColor]::White
-$consoleVersion = "26.49.45"
+$consoleVersion = "26.49.46"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -435,6 +435,7 @@ function Send-Prompt {
         if ($item.type -eq "text" -and $item.text) { $parts += $item.text }
     }
     $answer = ($parts -join "`n")
+    $script:LastAnswerSeconds = [int]((Get-Date) - $startTime).TotalSeconds
     Write-Log ("ОТВЕТ: " + $answer)
     if (-not $Prompt) {
         $sec = [int]((Get-Date) - $startTime).TotalSeconds
@@ -720,6 +721,7 @@ while ($true) {
         $lastAnswer = $answer
         Write-Host ""
         Write-Host $answer -ForegroundColor $script:AnswerColor
+        Write-Host ("время ответа {0} сек" -f $script:LastAnswerSeconds) -ForegroundColor DarkGray
         Write-Host ""
     }
     catch {
@@ -786,3 +788,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.43 (03.12.2026) — список меню: 8 пунктов в заданном порядке.
 # 26.49.44 (03.12.2026) — ответ модели выводится светло-жёлтым.
 # 26.49.45 (03.12.2026) — цвет ответа модели RGB 255,251,237 (палитра).
+# 26.49.46 (03.12.2026) — под ответом серым выводится время ответа.
