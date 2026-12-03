@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.12 от 03.12.2026
+﻿# Версия файла: 26.49.13 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -146,26 +146,21 @@ public static class OCConsoleFont
 '@ -ErrorAction Stop
         $raw = $host.UI.RawUI
         $fh = $FontHeight
-        $w = $Width
-        $h = $Height
+        $max = $raw.MaxPhysicalWindowSize
         while ($fh -ge 8) {
             $fw = [int16][Math]::Round($fh / 2)
             $ok = [OCConsoleFont]::Set("Consolas", $fw, [int16]$fh)
             if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", $fw, [int16]$fh) }
-            try { $raw.BufferSize = New-Object Management.Automation.Host.Size($Width, $BufferHeight) } catch { }
-            try {
-                $raw.WindowSize = New-Object Management.Automation.Host.Size($Width, $Height)
-                $cur = $raw.WindowSize
-                if ($cur.Width -eq $Width -and $cur.Height -eq $Height) { $w = $Width; $h = $Height; break }
-            } catch { }
+            Start-Sleep -Milliseconds 150
+            $max = $raw.MaxPhysicalWindowSize
+            if ($max.Width -ge $Width -and $max.Height -ge $Height) { break }
             $fh--
         }
-        if ($fh -lt 8) {
-            $max = $raw.MaxPhysicalWindowSize
-            $w = [Math]::Max(80, [Math]::Min($Width, [int]$max.Width))
-            $h = [Math]::Max(25, [Math]::Min($Height, [int]$max.Height))
-            $fh = 8
-        }
+        $max = $raw.MaxPhysicalWindowSize
+        $script:MaxColsUsed = [int]$max.Width
+        $script:MaxRowsUsed = [int]$max.Height
+        $w = [Math]::Max(80, [Math]::Min($Width, [int]$max.Width))
+        $h = [Math]::Max(25, [Math]::Min($Height, [int]$max.Height))
         try { $raw.BufferSize = New-Object Management.Automation.Host.Size($w, $BufferHeight) } catch { }
         try { $raw.WindowSize = New-Object Management.Automation.Host.Size($w, $h) } catch { }
         try { $raw.BufferSize = New-Object Management.Automation.Host.Size($w, $BufferHeight) } catch { }
@@ -202,3 +197,4 @@ public static class OCConsoleFont
 # 26.49.10 (03.12.2026) — шрифт уменьшается до точного окна 140x50 (проверка реальным размером).
 # 26.49.11 (03.12.2026) — цвет ответов RGB 226,239,216.
 # 26.49.12 (03.12.2026) — параметры пишутся и в ключи ярлыков OpenCode.
+# 26.49.13 (03.12.2026) — подбор шрифта по MaxPhysicalWindowSize с паузой; в лог пишется максимум экрана.
