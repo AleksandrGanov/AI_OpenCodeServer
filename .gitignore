@@ -1,4 +1,4 @@
-﻿# Секреты и локальные данные — в репозиторий не попадают
+# Секреты и локальные данные — в репозиторий не попадают
 user-srv/password.txt
 user-srv/auth-utf8.json
 **/password.txt
@@ -28,5 +28,5 @@ Handlers/Shim/Shim.json
 
 
 
-Handlers/AppVersion.txt
+Handlers/VerControl/AppVersion.txt
 

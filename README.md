@@ -1,4 +1,4 @@
-﻿<!-- Версия файла: 26.49.19 от 04.12.2026 -->
+﻿<!-- Версия файла: 26.49.20 от 04.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -14,7 +14,7 @@
 | `Users/` | папки экземпляров: `Ganov`, `1cUser`, `Confaster` |
 | `Users/<профиль>/start.ps1` | запуск экземпляра (пароль читается из `password.txt`) |
 | `Users/Confaster/AGENTS.md` | инструкции для агента Confaster |
-| `Handlers/opencode-control.ps1` | утилита контроля: status/start/stop/restart/install/migrate |
+| `Handlers/VerControl/opencode-control.ps1` | утилита контроля: status/start/stop/restart/install/migrate |
 | `Handlers/Restart/` | ocrst, установщики задач |
 | `Handlers/Update/` | `ocupd` — конвейер обновления (`ocupd.cmd` → `updater.ps1`) |
 | `Handlers/ОCGuard/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
@@ -63,8 +63,8 @@ curl.exe -s -u "opencode:<пароль>" "http://192.168.1.69:4098/api/info"
 ## Утилита контроля
 
 ```powershell
-powershell -File C:\AI_Work\OpenCode\Handlers\opencode-control.ps1 -Action status
-powershell -File C:\AI_Work\OpenCode\Handlers\opencode-control.ps1 -Action restart -Profile Ganov
+powershell -File C:\AI_Work\OpenCode\Handlers\VerControl\opencode-control.ps1 -Action status
+powershell -File C:\AI_Work\OpenCode\Handlers\VerControl\opencode-control.ps1 -Action restart -Profile Ganov
 ```
 
 Действия: `status`, `start`, `stop`, `restart`, `install` (создать задачи), `migrate`.
@@ -208,3 +208,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.17 (04.12.2026) - перенос C:\OpenCode в C:\AI_Work\OpenCode; задачи пересозданы на новых путях, OCGuard-start.cmd использует %~dp0.
 26.49.18 (04.12.2026) - ocupd.ps1 переименован в updater.ps1, ocupd.cmd обновлён; путь конвейера у привратника исправлен на Handlers\Update.
 26.49.19 (04.12.2026) - общий каталог логов перенесён из Handlers\Logs в C:\AI_Work\OpenCode\Logs.
+26.49.20 (04.12.2026) - AppVersion.txt и opencode-control.ps1 перенесены в Handlers\VerControl; ссылки обновлены.

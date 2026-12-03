@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.9 от 04.12.2026
+﻿# Версия файла: 26.49.10 от 04.12.2026
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
@@ -99,7 +99,7 @@ function Update-ModelAllowlist {
 function Test-AppVersion {
     $app = Get-AppBinary
     if (-not $app) { return }
-    $stateFile = Join-Path $root "AppVersion.txt"
+    $stateFile = Join-Path $root "VerControl\AppVersion.txt"
     $prev = ""
     if (Test-Path $stateFile) { $prev = (Get-Content $stateFile -Raw).Trim() }
     $cur = $app.Version.ToString()
@@ -151,3 +151,4 @@ while ($true) {
 # 26.49.4 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.8 (04.12.2026) - логи перенесены в C:\AI_Work\OpenCode\Logs.
 # 26.49.9 (04.12.2026) - restart.request запускает ocrst-run.cmd по явному пути (без пустого $PSScriptRoot).
+# 26.49.10 (04.12.2026) - AppVersion.txt читается из Handlers\VerControl.
