@@ -1,4 +1,4 @@
-﻿@echo off
+@echo off
 set "REQ=C:\OpenCode\Handler\restart.request"
 echo.>"%REQ%"
 echo ocrst: request sent
