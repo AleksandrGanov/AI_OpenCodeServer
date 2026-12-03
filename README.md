@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.10 от 03.12.2026 -->
+<!-- Версия файла: 26.49.11 от 03.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -61,6 +61,13 @@ powershell -File C:\OpenCode\ChControl\opencode-control.ps1 -Action restart -Pro
 
 Действия: `status`, `start`, `stop`, `restart`, `install` (создать задачи), `migrate`.
 Для `start/stop/restart/install/migrate` нужны права администратора.
+
+## ocrst
+
+`C:\OpenCode\ChControl\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
+серверов OpenCode: останавливает задачи, убивает все `opencode-cli` кроме GUI-службы,
+запускает 4097/4098/4099 и проверяет число моделей. Запускается с UAC.
+Лог: `C:\OpenCode\ChControl\logs\yyyyMMdd_ocrst.log`.
 
 ## Подключение с сервера 1С
 
@@ -144,3 +151,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.8 (03.12.2026) — путь CLI исправлен на H:\1CLink\CLI (латинская C).
 26.49.9 (03.12.2026) — общий дневной лог Logs\yyyyMMdd_log.txt на 30 дней, логирование ошибок.
 26.49.10 (03.12.2026) — папка client переименована в Client.
+26.49.11 (03.12.2026) — команда ocrst: сброс серверов и проверка моделей.
