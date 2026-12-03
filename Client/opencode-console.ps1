@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.22 от 03.12.2026
+﻿# Версия файла: 26.49.23 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.22"
+$consoleVersion = "26.49.23"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -180,9 +180,19 @@ function Get-DefaultModel {
 function Send-Prompt {
     param([string]$SessionID, [string]$Text)
     Write-Log ("ВОПРОС: " + $Text)
+    $start = [int64](([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalMilliseconds)
     try {
         $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = $Text }
-        $null = Invoke-Api -Method Post -Path "/api/experimental/session/$SessionID/wait" -TimeoutSec 300
+        $deadline = (Get-Date).AddSeconds(180)
+        while ((Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 1000
+            try {
+                $s = Invoke-Api -Method Get -Path "/api/session/$SessionID"
+                if ($s.data.time.idle -and [int64]$s.data.time.idle -ge $start) { break }
+            }
+            catch { }
+        }
+        if ((Get-Date) -ge $deadline) { throw "таймаут ожидания ответа (180 с)" }
     }
     catch {
         try { $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/interrupt" -TimeoutSec 30 } catch { }
@@ -275,6 +285,7 @@ function Show-Help {
     }
     Write-Host "Прямая смена модели: /model provider/model"
     Write-Host "Буфер: /paste — вставка; /copy — копирование ответа."
+    Write-Host "clear/cls — очистить экран; /clear — новая сессия."
 }
 
 # История команд и построчный ввод с ↑/↓ (без PSReadLine).
@@ -369,6 +380,13 @@ while ($true) {
     $line = $line.Trim()
     if ($line.Length -eq 0) { continue }
     Write-Log ("ВВОД: " + $line)
+    if ($line -eq "clear" -or $line -eq "cls") { Clear-Host; continue }
+    if ($line -eq "/clear") {
+        Clear-Host
+        $Session = New-Session
+        Write-Host "Новая сессия: $Session"
+        continue
+    }
     if ($line -match '^\d+$') {
         $line = Get-MenuCommand $line
         if (-not $line) { Write-Host "Нет такого пункта" -ForegroundColor Yellow; continue }
@@ -460,3 +478,4 @@ finally {
 # 26.49.20 (03.12.2026) — единый нумерованный список команд на старте, /help и /menu; ввод номера.
 # 26.49.21 (03.12.2026) — резервная модель DeepSeek V4.1 Flash, если сервер не вернул default.
 # 26.49.22 (03.12.2026) — исправлены кавычки в строке справки (ошибка пути H:\...).
+# 26.49.23 (03.12.2026) — ожидание ответа опросом сессии (180 с), clear/cls и /clear.
