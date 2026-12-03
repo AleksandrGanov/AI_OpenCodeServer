@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.6 от 03.12.2026
+﻿# Версия файла: 26.49.8 от 03.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -56,6 +56,39 @@ function Get-Rules {
         }
     }
     return $list
+}
+
+# Get-RulesPath: читает Rules\AGENTS.json и возвращает путь к папке/файлу с AGENTS.md.
+function Get-RulesPath {
+    $json = Join-Path (Split-Path -Parent $RulesPath) "AGENTS.json"
+    if (Test-Path $json) {
+        try {
+            $cfg = Get-Content $json -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($cfg.rules_path) { return [string]$cfg.rules_path }
+        } catch { }
+    }
+    return ""
+}
+
+# Get-RulesText: возвращает текст базовых правил из AGENTS.md на машине сервера.
+function Get-RulesText {
+    $p = Get-RulesPath
+    if (-not $p -or -not (Test-Path $p)) { return $null }
+    if (Test-Path $p -PathType Container) { $p = Join-Path $p "AGENTS.md" }
+    if (-not (Test-Path $p)) { return $null }
+    try {
+        $text = [string](Get-Content $p -Raw -Encoding UTF8)
+        if ($text) { return [pscustomobject]@{ Text = $text; Path = $p } }
+    } catch { }
+    return $null
+}
+
+# Test-ProjectQuestion: запрещает вопросы о списке проектов модели.
+function Test-ProjectQuestion {
+    param([string]$Text)
+    if (-not $Text) { return $false }
+    $p = '(?i)(какие|какой|список|перечень|назови|перечисли|расскажи).{0,40}(проект)|(с\s+какими|каких|другие|остальные|все)\s+проект|\b(which|what|list|your)\b.{0,20}\bprojects?\b'
+    return [bool]($Text -match $p)
 }
 
 # Test-Storage: проверяет, что все пути в тексте входят в разрешённые пространства.
@@ -158,6 +191,21 @@ while ($listener.IsListening) {
         $body = $null
         if ($req.HttpMethod -in @("POST", "PUT", "PATCH")) { $body = Read-Body $req.InputStream }
 
+        # Правила консоли: AGENTS.md с машины сервера по пути из Rules\AGENTS.json.
+        if ($req.HttpMethod -eq "GET" -and $path -eq "/guard/rules") {
+            if (-not (Test-PipelineAuth $req.Headers["Authorization"])) {
+                Send-Json $resp 401 '{"data":null,"error":"[server] требуется авторизация"}'
+                continue
+            }
+            $rules = Get-RulesText
+            if ($rules) {
+                Send-Json $resp 200 (@{ data = @{ text = $rules.Text; path = $rules.Path } } | ConvertTo-Json -Depth 5 -Compress)
+            } else {
+                Send-Json $resp 404 '{"data":null,"error":"[server] правила не найдены"}'
+            }
+            continue
+        }
+
         # Конвейер: запуск полного цикла обновлений на сервере.
         if ($req.HttpMethod -eq "POST" -and $path -eq "/guard/pipeline") {
             if (-not (Test-PipelineAuth $req.Headers["Authorization"])) {
@@ -178,6 +226,11 @@ while ($listener.IsListening) {
                 $text = [string]$json.text
             } catch { }
             $rules = Get-Rules
+            if (Test-ProjectQuestion -Text $text) {
+                Write-Log ("отклонено: вопрос о проектах; текст: " + $text)
+                Send-Json $resp 403 (@{ data = $null; error = "я работаю только в рамках 1CLink" } | ConvertTo-Json -Compress)
+                continue
+            }
             if (-not (Test-Storage -Text $text)) {
                 Write-Log ("отклонено: вне разрешённых папок; текст: " + $text)
                 $msg = "запрос выходит за рамки допустимых пространств хранения, не может быть обработан"
@@ -254,4 +307,6 @@ while ($listener.IsListening) {
 # 26.49.4 (03.12.2026) — PID-файл guard_<порт>.pid для остановки прежнего привратника.
 # 26.49.5 (03.12.2026) - запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.6 (03.12.2026) - разрешённые пространства: C:, G:, H:, I:, \\server\1CLinkFiles; остальное отклоняется.
+# 26.49.7 (03.12.2026) - GET /guard/rules: отдаёт AGENTS.md по пути из Rules\AGENTS.json.
+# 26.49.8 (03.12.2026) - запрет вопросов о списке проектов: ответ «я работаю только в рамках 1CLink».
 

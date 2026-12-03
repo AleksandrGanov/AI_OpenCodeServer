@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.33 от 03.12.2026
+﻿# Версия файла: 26.49.34 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.33"
+$consoleVersion = "26.49.34"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -150,7 +150,6 @@ if (-not $Prompt) { Install-CloseCountdown -Seconds 3 }
 # Единые параметры окна: шрифт, размеры, цвета, QuickEdit/InsertMode, позиция.
 $defaultsDir = if ($PSScriptRoot) { $PSScriptRoot } else { "H:\1CLink\CLI" }
 $defaultsScript = Join-Path $defaultsDir "console-defaults.ps1"
-$rulesReloadFile = Join-Path $defaultsDir "Rules\rules.reload"
 if (Test-Path $defaultsScript) {
     . $defaultsScript
     if (-not $Prompt) { Set-ConsoleLayout -Width 140 -Height 50 -FontHeight 14 }
@@ -335,44 +334,28 @@ function Show-Notification {
     try { [Console]::Beep(800, 150) } catch { }
 }
 
-# Get-Rules: читает BaseRules.md из папки Rules рядом с консолью (или по UNC-пути)
-# и проверяет наличие п.27 и раздела «Исключения для сервера».
-# Возвращает объект { Text; Path; Has27; HasExceptions } или $null, если файла нет.
-function Get-Rules {
-    $dir = if ($PSScriptRoot) { $PSScriptRoot } else { "H:\1CLink\CLI" }
-    $candidates = @(
-        (Join-Path $dir "Rules\BaseRules.md"),
-        "\\server\1CLink\CLI\Rules\BaseRules.md"
-    )
-    foreach ($path in $candidates) {
-        if (-not (Test-Path $path)) { continue }
-        try {
-            $text = Get-Content -Path $path -Raw -Encoding UTF8
-            if (-not $text) { continue }
-            return [pscustomobject]@{
-                Text = $text
-                Path = $path
-                Has27 = ($text -match '(?m)^\s*27\.')
-                HasExceptions = ($text -match 'Исключения для сервера:')
-            }
-        } catch { }
-    }
-    return $null
-}
-
-# Send-Rules: отправляет базовые правила первым сообщением сессии и ждёт подтверждения.
-# Возвращает $true, если правила найдены и отправлены. Полный текст в лог не пишется.
+# Send-Rules: получает базовые правила у привратника (AGENTS.md с машины сервера)
+# и отправляет их первым сообщением сессии. Полный текст в лог не пишется.
 function Send-Rules {
     param([string]$SessionID)
-    $rules = Get-Rules
-    if (-not $rules) {
-        Write-Log "правила: файл BaseRules.md не найден" "ERROR"
-        Write-Host "Базовые правила не найдены: H:\1CLink\CLI\Rules\BaseRules.md" -ForegroundColor Yellow
+    $rules = $null
+    try {
+        $r = Invoke-Api -Method Get -Path "/guard/rules"
+        if ($r.data -and $r.data.text) {
+            $rules = [pscustomobject]@{ Text = [string]$r.data.text; Path = [string]$r.data.path }
+        }
+    }
+    catch {
+        Write-Log ("правила: ошибка получения: " + $_.Exception.Message) "ERROR"
+        Write-Host ("Не удалось получить правила с сервера: " + $_.Exception.Message) -ForegroundColor Yellow
         return $false
     }
-    $note = if ($rules.HasExceptions) { "Пункт 27 и раздел «Исключения для сервера» действуют: перечисленные там правила на сервере не применяются." }
-            else { "Пункт 27: исключений для сервера не найдено." }
-    $prefix = "Базовые правила. Обязательны к применению в этой сессии.`n" + $note + "`nНиже полный текст BaseRules.md:`n`n"
+    if (-not $rules) {
+        Write-Log "правила: сервер не вернул текст" "ERROR"
+        Write-Host "Базовые правила не получены с сервера" -ForegroundColor Yellow
+        return $false
+    }
+    $prefix = "Базовые правила (AGENTS.md). Обязательны к применению в этой сессии.`nНиже текст:`n`n"
     $start = [int64](([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalMilliseconds)
     try {
         $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = ($prefix + $rules.Text) }
@@ -400,7 +383,6 @@ function Send-Rules {
     Write-Log ("правила: отправлены, " + $rules.Text.Length + " символов, файл " + $rules.Path)
     return $true
 }
-
 # Send-Prompt: отправляет текст в сессию, ждёт завершения и возвращает текст ответа ассистента.
 function Send-Prompt {
     param([string]$SessionID, [string]$Text)
@@ -526,13 +508,21 @@ function Show-Help {
     }
     Write-Host "Прямая смена модели: /model provider/model"
     Write-Host "Буфер: /paste — вставка; /copy — копирование ответа."
-    Write-Host "Правила: /rules — показать и переотправить BaseRules.md."
-    Write-Host "clear/cls — очистить экран; /clear — новая сессия."
+        Write-Host "/clear — очистить экран."
 }
 
 # История команд и построчный ввод с ↑/↓ (без PSReadLine).
 $script:cmdHistory = New-Object System.Collections.ArrayList
 
+# Redraw-Input: перерисовывает текущую строку ввода без переноса и без съезда вниз.
+function Redraw-Input {
+    param([string]$Prompt, [string]$Line)
+    $w = [Math]::Max(20, [int][Console]::BufferWidth - 1)
+    $text = $Prompt + $Line
+    if ($text.Length -gt $w) { $text = $text.Substring($text.Length - $w) }
+    $pad = $w - $text.Length
+    [Console]::Write("`r" + $text + (" " * $pad) + "`r" + $text)
+}
 # Read-LineWithHistory: читает строку посимвольно, поддерживает Backspace и историю ↑/↓.
 function Read-LineWithHistory {
     param([string]$Prompt = "> ")
@@ -561,7 +551,7 @@ function Read-LineWithHistory {
                 if ($histIndex -eq $script:cmdHistory.Count) { $draft = $line }
                 $histIndex--
                 $line = $script:cmdHistory[$histIndex]
-                [Console]::Write("`r" + (" " * 140) + "`r" + $Prompt + $line)
+                Redraw-Input -Prompt $Prompt -Line $line
             }
         }
         elseif ($key.Key -eq [ConsoleKey]::DownArrow) {
@@ -569,12 +559,12 @@ function Read-LineWithHistory {
                 $histIndex++
                 if ($histIndex -eq $script:cmdHistory.Count) { $line = $draft }
                 else { $line = $script:cmdHistory[$histIndex] }
-                [Console]::Write("`r" + (" " * 140) + "`r" + $Prompt + $line)
+                Redraw-Input -Prompt $Prompt -Line $line
             }
         }
         elseif ($key.Key -eq [ConsoleKey]::Escape) {
             $line = ""
-            [Console]::Write("`r" + (" " * 140) + "`r" + $Prompt)
+            Redraw-Input -Prompt $Prompt -Line ""
         }
         elseif ($key.KeyChar -ne [char]0) {
             $line += $key.KeyChar
@@ -611,33 +601,22 @@ if ($Prompt) {
 }
 
 $rulesOk = Send-Rules -SessionID $Session
-Remove-Item $rulesReloadFile -Force -ErrorAction SilentlyContinue
 Write-Host "Сессия: $Session"
-if ($rulesOk) { Write-Host "Правила: BaseRules.md загружены" -ForegroundColor DarkGray }
+if ($rulesOk) { Write-Host "Правила: AGENTS.md загружены" -ForegroundColor DarkGray }
 Show-Help
 Write-Host ""
 $lastAnswer = ""
 
 try {
 while ($true) {
-    if (Test-Path $rulesReloadFile) {
-        Remove-Item $rulesReloadFile -Force -ErrorAction SilentlyContinue
-        Write-Host "Правила обновлены — применяю..." -ForegroundColor Yellow
-        $null = Send-Rules -SessionID $Session
-    }
     $line = Read-LineWithHistory -Prompt "> "
     if ($null -eq $line) { break }
     $line = $line.Trim()
     if ($line.Length -eq 0) { continue }
     Write-Log ("ВВОД: " + $line)
     if ($line -eq "clear" -or $line -eq "cls") { Clear-Host; continue }
-    if ($line -eq "/clear") {
-        Clear-Host
-        $Session = New-Session
-        Write-Host "Новая сессия: $Session"
-        $null = Send-Rules -SessionID $Session
-        continue
-    }
+    if ($line -eq "/clear") { Clear-Host; continue }
+
     if ($line -match '^\d+$') {
         $line = Get-MenuCommand $line
         if (-not $line) { Write-Host "Нет такого пункта" -ForegroundColor Yellow; continue }
@@ -684,6 +663,12 @@ while ($true) {
         $null = Send-Rules -SessionID $Session
         continue
     }
+    if ($line -eq "ocrst" -or $line -eq "/reconnect") {
+        $Session = New-Session
+        Write-Host "Сессия переподключена: $Session"
+        $null = Send-Rules -SessionID $Session
+        continue
+    }
     if ($line -like "/model *") {
         $Model = $line.Substring(7).Trim()
         $Session = New-Session
@@ -700,17 +685,7 @@ while ($true) {
         }
         continue
     }
-    if ($line -eq "/rules") {
-        $rules = Get-Rules
-        if (-not $rules) {
-            Write-Host "Правила не найдены: H:\1CLink\CLI\Rules\BaseRules.md" -ForegroundColor Yellow
-            continue
-        }
-        Write-Host ("Правила: " + $rules.Path)
-        Write-Host ("Размер: " + $rules.Text.Length + " символов; п.27: " + $(if ($rules.Has27) { "да" } else { "нет" }) + "; исключения: " + $(if ($rules.HasExceptions) { "да" } else { "нет" }))
-        if (Send-Rules -SessionID $Session) { Write-Host "Правила отправлены в текущую сессию" }
-        continue
-    }
+
     try {
         $answer = Send-Prompt -SessionID $Session -Text $line
         $lastAnswer = $answer
@@ -720,8 +695,13 @@ while ($true) {
     }
     catch {
         Write-Log ("ошибка: " + $_.Exception.ToString()) "ERROR"
-        Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
-        Write-Host "Можно продолжить или ввести /interrupt." -ForegroundColor DarkGray
+        if ($_.Exception.Message -eq "я работаю только в рамках 1CLink") {
+            Write-Host "я работаю только в рамках 1CLink" -ForegroundColor Yellow
+        }
+        else {
+            Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
+            Write-Host "Можно продолжить или ввести /interrupt." -ForegroundColor DarkGray
+        }
     }
 }
 }
@@ -764,3 +744,4 @@ finally {
 # 26.49.31 (03.12.2026) — единые параметры консоли вынесены в console-defaults.ps1 (цвета, QuickEdit, InsertMode, позиция).
 # 26.49.32 (03.12.2026) — параметры: Consolas 14, окно 140x50, буфер 5000, серый текст, позиция 550x90.
 # 26.49.33 (03.12.2026) — автоприменение правил по маркеру Rules\rules.reload.
+# 26.49.34 (03.12.2026) — правила с сервера (AGENTS.md); ocrst/переподключение сессии; /clear — очистка; история без съезда.

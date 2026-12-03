@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.7 от 03.12.2026
+﻿# Версия файла: 26.49.8 от 03.12.2026
 # Название файла: ocupd.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
@@ -77,15 +77,6 @@ foreach ($file in @("opencode-console.ps1", "console-defaults.ps1", "create-shor
     else { Write-Log ("нет файла: " + $src) }
 }
 
-# 2.1. Служебные файлы правил на сервер.
-foreach ($file in @("RulesCopier.ps1", "RulesCopier.vbs", "install-rulescopier-task.ps1", "OCServerRules.md")) {
-    $src = Join-Path $root ("Rules\" + $file)
-    $dst = Join-Path $cliDst $file
-    if (Test-Path $src) {
-        Copy-Item $src $dst -Force
-        Write-Log ("copy " + $src + " -> " + $dst)
-    }
-}
 
 # 3. Репозиторий \\server\1CLink (AI_1CLinkServer).
 Update-Repo -Path $server -Msg $Message
@@ -112,3 +103,4 @@ Write-Host "ocupd: готово"
 # 26.49.5 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.6 (03.12.2026) — копирование console-defaults.ps1 на сервер.
 # 26.49.7 (03.12.2026) — копирование RulesCopier.vbs.
+# 26.49.8 (03.12.2026) — файлы правил больше не копируются на сервер 1С.
