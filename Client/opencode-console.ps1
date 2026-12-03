@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.40 от 03.12.2026
+﻿# Версия файла: 26.49.41 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.40"
+$consoleVersion = "26.49.41"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -492,14 +492,11 @@ $script:menuItems = @(
     @{ N = 2;  Cmd = "/models";    Text = "/models     список моделей" },
     @{ N = 3;  Cmd = "/getmodel";  Text = "/getmodel   выбрать модель по номеру" },
     @{ N = 4;  Cmd = "/new";       Text = "/new        новая сессия" },
-    @{ N = 5;  Cmd = "/id";        Text = "/id         ID текущей сессии" },
-    @{ N = 6;  Cmd = "/paste";     Text = "/paste      вставить из буфера обмена" },
-    @{ N = 7;  Cmd = "/copy";      Text = "/copy       скопировать последний ответ" },
-    @{ N = 8;  Cmd = "/interrupt"; Text = "/interrupt  прервать текущий ответ" },
-    @{ N = 9;  Cmd = "/pipeline";  Text = "/pipeline   запустить конвейер обновлений" },
-    @{ N = 10; Cmd = "/exit";      Text = "/exit       выход" },
-    @{ N = 11; Cmd = "/exm";       Text = "/exm        выход из меню" },
-    @{ N = 12; Cmd = "/clear";     Text = "/clear      очистить экран" }
+    @{ N = 5;  Cmd = "/interrupt"; Text = "/interrupt  прервать текущий ответ" },
+    @{ N = 6;  Cmd = "/pipeline";  Text = "/pipeline   запустить конвейер обновлений" },
+    @{ N = 7;  Cmd = "/exit";      Text = "/exit       выход" },
+    @{ N = 8;  Cmd = "/exm";       Text = "/exm        выход из меню" },
+    @{ N = 9;  Cmd = "/clear";     Text = "/clear      очистить экран" }
 )
 $script:menuMode = $false
 
@@ -782,3 +779,4 @@ finally {
 # 26.49.38 (03.12.2026) — режим меню: /menu вход, «режим меню» тёмно-красным, /exm выход; подсказка входа.
 # 26.49.39 (03.12.2026) — перед каждым ответом сверка хэша правил; перечитывание только при изменении.
 # 26.49.40 (03.12.2026) — /clear добавлен в список; подсказки под списком убраны.
+# 26.49.41 (03.12.2026) — из списка убраны /id, /paste, /copy.
