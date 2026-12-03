@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.25 от 03.12.2026
+﻿# Версия файла: 26.49.26 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.25"
+$consoleVersion = "26.49.26"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -119,28 +119,51 @@ function Get-AuthHeader {
     return @{ Authorization = "Basic $b64" }
 }
 
-# Invoke-Api: обёртка над Invoke-RestMethod с заголовком и таймаутом; возвращает объект JSON.
+# Invoke-Api: HTTP-запрос к серверу через HttpWebRequest; тело ответа всегда
+# декодируется как UTF-8. Invoke-RestMethod в PowerShell 5.1 ломает кириллицу,
+# если сервер отдаёт application/json без charset. Возвращает объект JSON.
 function Invoke-Api {
     param([string]$Method, [string]$Path, $Body = $null, [int]$TimeoutSec = 300)
     $uri = "$ServerUrl$Path"
-    $params = @{
-        Uri = $uri
-        Method = $Method
-        Headers = $script:Headers
-        TimeoutSec = $TimeoutSec
-    }
+    $req = [System.Net.HttpWebRequest]::Create($uri)
+    $req.Method = $Method
+    $req.Timeout = $TimeoutSec * 1000
+    $req.ReadWriteTimeout = $TimeoutSec * 1000
+    $req.Accept = "application/json"
+    $req.Headers.Add("Authorization", $script:Headers.Authorization)
     if ($null -ne $Body) {
         $json = $Body | ConvertTo-Json -Depth 8 -Compress
-        $params.ContentType = "application/json; charset=utf-8"
-        $params.Body = [Text.Encoding]::UTF8.GetBytes($json)
+        $bytes = [Text.Encoding]::UTF8.GetBytes($json)
+        $req.ContentType = "application/json; charset=utf-8"
+        $req.ContentLength = $bytes.Length
+        $rs = $req.GetRequestStream()
+        try { $rs.Write($bytes, 0, $bytes.Length) } finally { $rs.Close() }
     }
+    $resp = $null
     try {
-        return Invoke-RestMethod @params
+        $resp = $req.GetResponse()
     }
-    catch {
-        Write-Log ("API " + $Method + " " + $Path + ": " + $_.Exception.Message) "ERROR"
+    catch [System.Net.WebException] {
+        $msg = $_.Exception.Message
+        try {
+            if ($_.Exception.Response) {
+                $er = New-Object IO.StreamReader($_.Exception.Response.GetResponseStream(), [Text.Encoding]::UTF8)
+                $detail = $er.ReadToEnd(); $er.Close()
+                if ($detail) { $msg = $msg + " " + $detail }
+            }
+        } catch { }
+        Write-Log ("API " + $Method + " " + $Path + ": " + $msg) "ERROR"
         throw
     }
+    $text = ""
+    try {
+        $sr = New-Object IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8)
+        $text = $sr.ReadToEnd()
+        $sr.Close()
+    }
+    finally { if ($resp) { $resp.Close() } }
+    if (-not $text) { return $null }
+    return ($text | ConvertFrom-Json)
 }
 
 # New-Session: создаёт сессию OpenCode с выбранной моделью; возвращает ID.
@@ -199,25 +222,39 @@ function Get-DefaultModel {
     return ""
 }
 
-# Show-Notification: всплывающая подсказка в трее Windows (balloon) о готовом ответе.
-# Иконка создаётся один раз и переиспользуется до выхода из консоли.
+# Show-Notification: показывает уведомление «Ответ готов» на 10 секунд через notify.ps1
+# (отдельный процесс, консоль не блокируется). Если notify.ps1 нет — стандартный
+# balloon в трее. Дополнительно короткий звуковой сигнал.
 $script:TrayIcon = $null
 function Show-Notification {
-    param([string]$Text)
+    param([int]$Seconds = 10, [int]$Spent = 0)
+    $shown = $false
     try {
-        if (-not $script:TrayIcon) {
-            Add-Type -AssemblyName System.Windows.Forms
-            Add-Type -AssemblyName System.Drawing
-            $script:TrayIcon = New-Object System.Windows.Forms.NotifyIcon
-            $script:TrayIcon.Icon = [System.Drawing.SystemIcons]::Information
-            $script:TrayIcon.Text = "OpenCode Console"
-            $script:TrayIcon.Visible = $true
+        $dir = if ($PSScriptRoot) { $PSScriptRoot } else { "H:\1CLink\CLI" }
+        $notify = Join-Path $dir "notify.ps1"
+        if (Test-Path $notify) {
+            $argLine = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$notify`" -Seconds $Seconds -Spent $Spent"
+            Start-Process -FilePath "powershell.exe" -ArgumentList $argLine -WindowStyle Hidden | Out-Null
+            $shown = $true
         }
-        $script:TrayIcon.BalloonTipTitle = "OpenCode"
-        $script:TrayIcon.BalloonTipText = $Text
-        $script:TrayIcon.ShowBalloonTip(5000)
-        try { [Console]::Beep(800, 150) } catch { }
     } catch { }
+    if (-not $shown) {
+        try {
+            if (-not $script:TrayIcon) {
+                Add-Type -AssemblyName System.Windows.Forms
+                Add-Type -AssemblyName System.Drawing
+                $script:TrayIcon = New-Object System.Windows.Forms.NotifyIcon
+                $script:TrayIcon.Icon = [System.Drawing.SystemIcons]::Information
+                $script:TrayIcon.Text = "OpenCode Console"
+                $script:TrayIcon.Visible = $true
+            }
+            $msg = if ($Spent -gt 0) { "Ответ готов за $Spent с" } else { "Ответ готов" }
+            $script:TrayIcon.BalloonTipTitle = "OpenCode"
+            $script:TrayIcon.BalloonTipText = $msg
+            $script:TrayIcon.ShowBalloonTip(10000)
+        } catch { }
+    }
+    try { [Console]::Beep(800, 150) } catch { }
 }
 
 # Send-Prompt: отправляет текст в сессию, ждёт завершения и возвращает текст ответа ассистента.
@@ -264,7 +301,7 @@ function Send-Prompt {
     Write-Log ("ОТВЕТ: " + $answer)
     if (-not $Prompt) {
         $sec = [int]((Get-Date) - $startTime).TotalSeconds
-        Show-Notification ("Ответ готов за {0} с" -f $sec)
+        Show-Notification -Seconds 10 -Spent $sec
     }
     return $answer
 }
@@ -541,3 +578,4 @@ finally {
 # 26.49.23 (03.12.2026) — ожидание ответа опросом сессии (180 с), clear/cls и /clear.
 # 26.49.24 (03.12.2026) — при старте папка CLI добавляется в PATH пользователя и процесса.
 # 26.49.25 (03.12.2026) — счётчик «думаю N с» и всплывающая подсказка в трее о готовом ответе.
+# 26.49.26 (03.12.2026) — ответ читается как UTF-8 (без кракозябр); уведомление 10 с через notify.ps1.
