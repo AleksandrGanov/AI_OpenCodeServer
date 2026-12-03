@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.27 от 03.12.2026
+﻿# Версия файла: 26.49.28 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.27"
+$consoleVersion = "26.49.28"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -86,6 +86,66 @@ function Ensure-CliPath {
     catch { Write-Log ("PATH: ошибка записи " + $_.Exception.Message) "ERROR" }
 }
 Ensure-CliPath
+
+# Install-CloseCountdown: перехватывает закрытие окна крестиком и показывает
+# обратный отсчёт «закрываюсь N с...», чтобы было видно, что консоль завершается.
+# Реализовано в C#, потому что обработчик вызывается в отдельном потоке без runspace.
+$script:CloseCountdownSource = @'
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+public static class OCCloseCountdown
+{
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetConsoleCtrlHandler(HandlerRoutine HandlerRoutine, bool Add);
+
+    private delegate bool HandlerRoutine(uint CtrlType);
+    private static HandlerRoutine _handler;
+    private static int _seconds = 3;
+
+    public static bool Install(int seconds)
+    {
+        _seconds = seconds;
+        _handler = new HandlerRoutine(OnCtrl);
+        return SetConsoleCtrlHandler(_handler, true);
+    }
+
+    private static bool OnCtrl(uint ctrlType)
+    {
+        if (ctrlType == 2)
+        {
+            for (int i = _seconds; i >= 1; i--)
+            {
+                try
+                {
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.Write("\r  закрываюсь " + i + " с... ");
+                    Console.ResetColor();
+                }
+                catch { }
+                Thread.Sleep(1000);
+            }
+            try { Console.WriteLine(); } catch { }
+        }
+        return false;
+    }
+}
+'@
+
+# Install-CloseCountdown: регистрирует обработчик закрытия окна.
+function Install-CloseCountdown {
+    param([int]$Seconds = 3)
+    try {
+        if (-not ("OCCloseCountdown" -as [type])) {
+            Add-Type -TypeDefinition $script:CloseCountdownSource -Language CSharp -ErrorAction Stop
+        }
+        [void][OCCloseCountdown]::Install($Seconds)
+        Write-Log "перехват закрытия окна: отсчёт $Seconds с"
+    }
+    catch { Write-Log ("перехват закрытия окна: " + $_.Exception.Message) "ERROR" }
+}
+if (-not $Prompt) { Install-CloseCountdown -Seconds 3 }
 
 # Get-Password: возвращает код профиля. Приоритет: -Password, -PasswordFile,
 # сохранённый DPAPI-файл %LOCALAPPDATA%\OpenCode\secrets\<профиль>.cred, затем запрос и сохранение.
@@ -664,3 +724,4 @@ finally {
 # 26.49.25 (03.12.2026) — счётчик «думаю N с» и всплывающая подсказка в трее о готовом ответе.
 # 26.49.26 (03.12.2026) — ответ читается как UTF-8 (без кракозябр); уведомление 10 с через notify.ps1.
 # 26.49.27 (03.12.2026) — при старте в сессию загружается BaseRules.md с учётом п.27; команда /rules.
+# 26.49.28 (03.12.2026) — при закрытии окна крестиком показывается отсчёт «закрываюсь 3 с».
