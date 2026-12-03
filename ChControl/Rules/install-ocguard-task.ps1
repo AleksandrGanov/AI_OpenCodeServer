@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.2 от 03.12.2026
+﻿# Версия файла: 26.49.3 от 03.12.2026
 # Название файла: install-ocguard-task.ps1
 # Один раз создаёт задачу OCGguard: привратник консоли при старте машины (SYSTEM).
 $ErrorActionPreference = "Stop"
@@ -18,15 +18,23 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
     -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
 
 try { Stop-ScheduledTask -TaskName "OCGuard" -ErrorAction SilentlyContinue } catch { }
+foreach ($port in @(4097, 4098, 4099)) {
+    $pidFile = Join-Path $PSScriptRoot ("guard_" + $port + ".pid")
+    if (Test-Path $pidFile) {
+        $gpid = [int](Get-Content $pidFile -Raw).Trim()
+        Stop-Process -Id $gpid -Force -ErrorAction SilentlyContinue
+        Remove-Item $pidFile -Force -ErrorAction SilentlyContinue
+    }
+}
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -and $_.CommandLine -match "OCGuard.ps1" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Start-Sleep -Seconds 1
+Start-Sleep -Seconds 2
 
 Register-ScheduledTask -TaskName "OCGuard" -Action $action -Trigger $trigger `
     -Principal $principal -Settings $settings -Force | Out-Null
 Start-ScheduledTask -TaskName "OCGuard"
-Write-Host "Задача OCGguard создана и запущена (порты 4197/4198/4199)."
+Write-Host "Задача OCGguard создана и запущена (порты 4097/4098/4099)."
 
 # Краткое описание функционала файла:
 # Создаёт задачу OCGguard от SYSTEM при старте машины, которая запускает
@@ -35,3 +43,4 @@ Write-Host "Задача OCGguard создана и запущена (порты
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — OCGuard перенесён в ChControl\Rules.
+# 26.49.3 (03.12.2026) — остановка прежних привратников по PID-файлам; порты 4097/4098/4099.

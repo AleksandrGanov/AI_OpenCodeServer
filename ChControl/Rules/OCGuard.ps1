@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.3 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -111,6 +111,8 @@ if (-not $listener) {
     Write-Log "останов: нет доступного префикса"
     exit 1
 }
+$pidFile = Join-Path (Split-Path -Parent $RulesPath) ("guard_" + $Port + ".pid")
+try { [IO.File]::WriteAllText($pidFile, [string]$PID, (New-Object Text.UTF8Encoding($false))) } catch { }
 
 while ($listener.IsListening) {
     $ctx = $null
@@ -212,4 +214,5 @@ while ($listener.IsListening) {
 # 26.49.1 (03.12.2026) — первая версия: правила, проверка промптов, прокси, конвейер.
 # 26.49.2 (03.12.2026) — привратник слушает 4097/4098/4099 и проксирует на 127.0.0.1:5097/5098/5099.
 # 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [guard_<порт>].
+# 26.49.4 (03.12.2026) — PID-файл guard_<порт>.pid для остановки прежнего привратника.
 
