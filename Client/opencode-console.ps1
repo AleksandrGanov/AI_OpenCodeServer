@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.36 от 03.12.2026
+﻿# Версия файла: 26.49.37 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.36"
+$consoleVersion = "26.49.37"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -515,7 +515,7 @@ function Get-MenuCommand {
 # Show-Help: справка с нумерованным списком команд.
 function Show-Help {
     Write-Host 'Панель OpenCode. Ввод — после приглашения ">"; ответ — в этом же окне ниже.'
-    Write-Host "↑/↓ — история команд. Можно ввести номер пункта."
+    Write-Host "↑/↓ — история команд. Номера пунктов — только после /menu."
     foreach ($item in $script:menuItems) {
         Write-Host ("  {0,2}. {1}" -f $item.N, $item.Text)
     }
@@ -632,10 +632,7 @@ while ($true) {
     if ($line -eq "clear" -or $line -eq "cls") { Clear-Host; continue }
     if ($line -eq "/clear") { Clear-Host; continue }
 
-    if ($line -match '^\d+$') {
-        $line = Get-MenuCommand $line
-        if (-not $line) { Write-Host "Нет такого пункта" -ForegroundColor Yellow; continue }
-    }
+
     if ($line -eq "/menu") { $line = Show-Menu; if (-not $line) { continue } }
     if ($line -eq "/exit" -or $line -eq "/quit") { break }
     if ($line -eq "/help") { Show-Help; continue }
@@ -762,3 +759,4 @@ finally {
 # 26.49.34 (03.12.2026) — правила с сервера (AGENTS.md); ocrst/переподключение сессии; /clear — очистка; история без съезда.
 # 26.49.35 (03.12.2026) — перед каждым запросом проверка хэша правил; при изменении «Обновление правил».
 # 26.49.36 (03.12.2026) — правила приходят из конфигурации сервера (instructions); отправка правил из консоли убрана.
+# 26.49.37 (03.12.2026) — номера пунктов работают только после /menu; иначе число уходит модели.
