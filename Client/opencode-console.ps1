@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.32 от 03.12.2026
+﻿# Версия файла: 26.49.33 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.32"
+$consoleVersion = "26.49.33"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -150,6 +150,7 @@ if (-not $Prompt) { Install-CloseCountdown -Seconds 3 }
 # Единые параметры окна: шрифт, размеры, цвета, QuickEdit/InsertMode, позиция.
 $defaultsDir = if ($PSScriptRoot) { $PSScriptRoot } else { "H:\1CLink\CLI" }
 $defaultsScript = Join-Path $defaultsDir "console-defaults.ps1"
+$rulesReloadFile = Join-Path $defaultsDir "Rules\rules.reload"
 if (Test-Path $defaultsScript) {
     . $defaultsScript
     if (-not $Prompt) { Set-ConsoleLayout -Width 140 -Height 50 -FontHeight 14 }
@@ -610,6 +611,7 @@ if ($Prompt) {
 }
 
 $rulesOk = Send-Rules -SessionID $Session
+Remove-Item $rulesReloadFile -Force -ErrorAction SilentlyContinue
 Write-Host "Сессия: $Session"
 if ($rulesOk) { Write-Host "Правила: BaseRules.md загружены" -ForegroundColor DarkGray }
 Show-Help
@@ -618,6 +620,11 @@ $lastAnswer = ""
 
 try {
 while ($true) {
+    if (Test-Path $rulesReloadFile) {
+        Remove-Item $rulesReloadFile -Force -ErrorAction SilentlyContinue
+        Write-Host "Правила обновлены — применяю..." -ForegroundColor Yellow
+        $null = Send-Rules -SessionID $Session
+    }
     $line = Read-LineWithHistory -Prompt "> "
     if ($null -eq $line) { break }
     $line = $line.Trim()
@@ -756,3 +763,4 @@ finally {
 # 26.49.30 (03.12.2026) — команда /pipeline; показ текста отказа привратника; порты 4097-4099 (за привратником).
 # 26.49.31 (03.12.2026) — единые параметры консоли вынесены в console-defaults.ps1 (цвета, QuickEdit, InsertMode, позиция).
 # 26.49.32 (03.12.2026) — параметры: Consolas 14, окно 140x50, буфер 5000, серый текст, позиция 550x90.
+# 26.49.33 (03.12.2026) — автоприменение правил по маркеру Rules\rules.reload.

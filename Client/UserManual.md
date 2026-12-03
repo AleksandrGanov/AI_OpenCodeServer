@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.20 от 03.12.2026 -->
+﻿<!-- Версия файла: 26.49.21 от 03.12.2026 -->
 <!-- Название файла: UserManual.md -->
 
 # OpenCode Console — руководство пользователя
@@ -120,7 +120,7 @@ powershell -File C:\OpenCode\ChControl\set-models.ps1 -Profile Ganov `
 powershell -NoProfile -ExecutionPolicy Bypass -File H:\1CLink\CLI\install-rulescopier-task.ps1
 ```
 
-Лог копирования: `H:\1CLink\CLI\Rules\RulesCopier.log`.
+При изменении файла задача копирует его и ставит маркер Rules\rules.reload; консоль применяет новые правила автоматически перед следующей командой.
 
 ## Привратник и ограничения
 

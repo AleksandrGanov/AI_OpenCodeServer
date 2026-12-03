@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.3 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: RulesCopier.ps1
 # Копирует BaseRules.md в Rules\ рядом с консолью. Запускается задачей каждые 5 минут, молча.
 param(
@@ -49,14 +49,17 @@ function Write-Log {
 try {
     if (-not (Test-Path $Source)) { Write-Log ("источник не найден: " + $Source); exit 0 }
     $target = Join-Path $TargetDir "BaseRules.md"
+    $hashFile = Join-Path $TargetDir "rules.hash"
+    $reloadFile = Join-Path $TargetDir "rules.reload"
     $srcHash = (Get-FileHash -Path $Source -Algorithm SHA256).Hash
-    $dstHash = if (Test-Path $target) { (Get-FileHash -Path $target -Algorithm SHA256).Hash } else { "" }
-    if ($srcHash -ne $dstHash) {
-        $tmp = $target + ".tmp"
-        Copy-Item -Path $Source -Destination $tmp -Force
-        Move-Item -Path $tmp -Destination $target -Force
-        Write-Log ("скопировано: " + $Source + " -> " + $target + " (" + (Get-Item $target).Length + " байт)")
-    }
+    $storedHash = if (Test-Path $hashFile) { (Get-Content $hashFile -Raw).Trim() } else { "" }
+    if ($srcHash -eq $storedHash -and (Test-Path $target)) { exit 0 }
+    $tmp = $target + ".tmp"
+    Copy-Item -Path $Source -Destination $tmp -Force
+    Move-Item -Path $tmp -Destination $target -Force
+    [IO.File]::WriteAllText($hashFile, $srcHash, (New-Object Text.UTF8Encoding($false)))
+    [IO.File]::WriteAllText($reloadFile, (Get-Date).ToString("s"), (New-Object Text.UTF8Encoding($false)))
+    Write-Log ("скопировано: " + $Source + " -> " + $target + " (" + (Get-Item $target).Length + " байт); команда обновления правил")
 }
 catch { Write-Log ("ошибка: " + $_.Exception.Message) }
 
@@ -69,3 +72,4 @@ catch { Write-Log ("ошибка: " + $_.Exception.Message) }
 # 26.49.1 (03.12.2026) — первая версия: копирование по хэшу, тихий журнал.
 # 26.49.2 (03.12.2026) — общий дневной лог H:\1CLink\CLI\Logs\yyyyMMdd.log с меткой [rulescopier].
 # 26.49.3 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
+# 26.49.4 (03.12.2026) — хэш источника в rules.hash; при изменении копия и маркер rules.reload.
