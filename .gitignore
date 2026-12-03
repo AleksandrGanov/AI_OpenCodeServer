@@ -22,3 +22,4 @@ user-srv/auth-utf8.json
 *.log
 ChControl/restart.request
 desktop.ini
+ChControl/Rules/guard_*.pid
