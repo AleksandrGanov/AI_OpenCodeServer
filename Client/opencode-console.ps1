@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.50 от 03.12.2026
+﻿# Версия файла: 26.49.51 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:AnswerColor = [ConsoleColor]::White
-$consoleVersion = "26.49.50"
+$consoleVersion = "26.49.51"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -516,10 +516,10 @@ function Get-MenuCommand {
 
 # Show-Help: справка с нумерованным списком команд.
 function Show-Help {
-    Write-Host 'Панель OpenCode. Ввод — после приглашения ">"; ответ — в этом же окне ниже.'
-    Write-Host "↑/↓ — история команд."
+    Write-Host 'Панель OpenCode. Ввод — после приглашения ">"; ответ — в этом же окне ниже.' -ForegroundColor DarkGray
+    Write-Host "↑/↓ — история команд." -ForegroundColor DarkGray
     foreach ($item in $script:menuItems) {
-        Write-Host ("  {0,2}. {1}" -f $item.N, $item.Text)
+        Write-Host ("  {0,2}. {1}" -f $item.N, $item.Text) -ForegroundColor DarkGray
     }
 }
 
@@ -604,7 +604,7 @@ if (-not $Prompt) {
     $serverVersion = Get-ServerVersion
     Show-Banner -ServerVersion $serverVersion
     Write-Log ("баннер: консоль=$consoleVersion; сервер=$serverVersion")
-    Write-Host "Подключение к серверу..." -ForegroundColor DarkGray
+    Write-Host "Подключение к серверу..." -ForegroundColor Gray
 }
 if (-not $Session) { $Session = New-Session }
 
@@ -615,8 +615,8 @@ if ($Prompt) {
 }
 
 $rulesOk = Send-Rules -SessionID $Session
-Write-Host "Сессия: $Session"
-if ($rulesOk) { Write-Host "Правила: из конфигурации сервера" -ForegroundColor DarkGray }
+Write-Host "Сессия: $Session" -ForegroundColor Gray
+if ($rulesOk) { Write-Host "Правила: из конфигурации сервера" -ForegroundColor Gray }
 Show-Help
 Write-Host '/menu чтобы войти в режим "меню"' -ForegroundColor Cyan
 $lastAnswer = ""
@@ -811,3 +811,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.48 (03.12.2026) — при таймауте ответа автоматический повтор запроса один раз.
 # 26.49.49 (03.12.2026) — в лог пишутся фактические окно и шрифт.
 # 26.49.50 (03.12.2026) — ввод пользователя белым.
+# 26.49.51 (03.12.2026) — цвета стартовых строк и справки.
