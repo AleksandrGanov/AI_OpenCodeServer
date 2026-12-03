@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.38 от 03.12.2026
+﻿# Версия файла: 26.49.39 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.38"
+$consoleVersion = "26.49.39"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -344,12 +344,10 @@ function Get-TextHash {
     }
     finally { $sha.Dispose() }
 }
-# Send-Rules: получает базовые правила у привратника (AGENTS.md с машины сервера)
-# и отправляет их первым сообщением сессии. Полный текст в лог не пишется.
+# Send-Rules: получает правила и их хэш. Без -Force только запоминает хэш (правила уже
+# переданы сервером в контекст сессии). С -Force отправляет правила в текущую сессию.
 function Send-Rules {
-    param([string]$SessionID, [string]$Caption = "загрузка правил")
-    # Правила приходят из конфигурации сервера (instructions); отдельная отправка не нужна.
-    return $true
+    param([string]$SessionID, [string]$Caption = "загрузка правил", [switch]$Force)
     $rules = $null
     try {
         $r = Invoke-Api -Method Get -Path "/guard/rules"
@@ -359,16 +357,15 @@ function Send-Rules {
     }
     catch {
         Write-Log ("правила: ошибка получения: " + $_.Exception.Message) "ERROR"
-        Write-Host ("Не удалось получить правила с сервера: " + $_.Exception.Message) -ForegroundColor Yellow
         return $false
     }
     if (-not $rules) {
         Write-Log "правила: сервер не вернул текст" "ERROR"
-        Write-Host "Базовые правила не получены с сервера" -ForegroundColor Yellow
         return $false
     }
     $script:rulesHash = Get-TextHash -Text $rules.Text
-    $prefix = "Базовые правила (AGENTS.md). Обязательны к применению в этой сессии.`nНиже текст:`n`n"
+    if (-not $Force) { return $true }
+    $prefix = "Базовые правила (AGENTS.md). Обновлённая версия. Обязательны к применению.`nНиже текст:`n`n"
     $start = [int64](([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalMilliseconds)
     try {
         $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = ($prefix + $rules.Text) }
@@ -393,7 +390,7 @@ function Send-Rules {
         catch { }
     }
     [Console]::Write(("`r" + (" " * 32) + "`r"))
-    Write-Log ("правила: отправлены, " + $rules.Text.Length + " символов, файл " + $rules.Path)
+    Write-Log ("правила: отправлены, " + $rules.Text.Length + " символов")
     return $true
 }
 # Send-Prompt: отправляет текст в сессию, ждёт завершения и возвращает текст ответа ассистента.
@@ -625,6 +622,13 @@ $lastAnswer = ""
 try {
 while ($true) {
 
+    try {
+        $rh = Invoke-Api -Method Get -Path "/guard/rules/hash" -TimeoutSec 10
+        $serverHash = [string]$rh.data.hash
+        if ($serverHash -and $script:rulesHash -and $serverHash -ne $script:rulesHash) {
+            $null = Send-Rules -SessionID $Session -Caption "Обновление правил" -Force
+        }
+    } catch { }
     $line = Read-LineWithHistory -Prompt "> "
     if ($null -eq $line) { break }
     $line = $line.Trim()
@@ -778,3 +782,4 @@ finally {
 # 26.49.36 (03.12.2026) — правила приходят из конфигурации сервера (instructions); отправка правил из консоли убрана.
 # 26.49.37 (03.12.2026) — номера пунктов работают только после /menu; иначе число уходит модели.
 # 26.49.38 (03.12.2026) — режим меню: /menu вход, «режим меню» тёмно-красным, /exm выход; подсказка входа.
+# 26.49.39 (03.12.2026) — перед каждым ответом сверка хэша правил; перечитывание только при изменении.

@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.12 от 03.12.2026
+﻿# Версия файла: 26.49.13 от 03.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -77,18 +77,21 @@ function Get-RulesText {
     if (Test-Path $p -PathType Container) { $p = Join-Path $p "AGENTS.md" }
     if (-not (Test-Path $p)) { return $null }
     try {
-        $text = [string](Get-Content $p -Raw -Encoding UTF8)
-        if (-not $text) { return $null }
-        # Подключаем файлы правил, на которые ссылается AGENTS.md (например, BaseRules.md).
-        foreach ($m in [regex]::Matches($text, '(?i)[A-Z]:\\[^"''<>|\r\n]*?\.md')) {
+        $agents = [string](Get-Content $p -Raw -Encoding UTF8)
+        if (-not $agents) { return $null }
+        # Берём сами файлы правил, на которые ссылается AGENTS.md (например, BaseRules.md).
+        $text = ""
+        foreach ($m in [regex]::Matches($agents, '(?i)[A-Z]:\\[^"''<>|\r\n]*?\.md')) {
             $ref = $m.Value.Trim()
             if (Test-Path $ref) {
                 try {
                     $extra = [string](Get-Content $ref -Raw -Encoding UTF8)
-                    if ($extra) { $text = $text + "`r`n`r`n--- " + $ref + " ---`r`n" + $extra }
+                    if ($extra) { $text = $text + $extra + "`r`n" }
                 } catch { }
             }
         }
+        if (-not $text) { $text = $agents }
+        $text = "Базовые правила уже переданы ниже целиком. Не читай файлы правил повторно, применяй этот текст." + "`r`n`r`n" + $text
         $item1 = "1. Папки проектов:" + "`r`n" +
             "   -- Проект ""1CLink"". Путь к папке: ""\\server\1CLinkFiles"". В рамках работы на сервере можем работать только с папкой проекта ""\\server\1CLinkFiles"", остальная структура проекта и остальные проекты недоступны."
         $text = [regex]::Replace($text, '(?s)\r?\n1\. Папки проектов:.*?(?=\r?\n2\. Базовая структура)', "`r`n" + $item1)
@@ -358,4 +361,5 @@ while ($listener.IsListening) {
 # 26.49.10 (03.12.2026) - GET /guard/rules/hash для проверки изменений правил.
 # 26.49.11 (03.12.2026) - текст правил (Базовые правила (AGENTS.md)) не проверяется правилами.
 # 26.49.12 (03.12.2026) - п.1 правил заменяется на 1CLink/\\server\1CLinkFiles; файл ConsoleRules.md для instructions.
+# 26.49.13 (03.12.2026) - ConsoleRules без AGENTS.md: только BaseRules.md + указание не читать файлы.
 
