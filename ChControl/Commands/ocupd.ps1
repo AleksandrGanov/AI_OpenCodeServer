@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.8 от 03.12.2026
+﻿# Версия файла: 26.49.9 от 03.12.2026
 # Название файла: ocupd.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
@@ -67,7 +67,7 @@ $cliDst = Join-Path $server "CLI"
 Update-Repo -Path $openCode -Msg $Message
 
 # 2. Выкладка клиентских файлов на сервер.
-foreach ($file in @("opencode-console.ps1", "console-defaults.ps1", "create-shortcuts.ps1", "notify.ps1", "UserManual.md")) {
+foreach ($file in @("opencode-console.ps1", "console-defaults.ps1", "create-shortcuts.ps1", "notify.ps1")) {
     $src = Join-Path $cliSrc $file
     $dst = Join-Path $cliDst $file
     if (Test-Path $src) {
@@ -104,3 +104,4 @@ Write-Host "ocupd: готово"
 # 26.49.6 (03.12.2026) — копирование console-defaults.ps1 на сервер.
 # 26.49.7 (03.12.2026) — копирование RulesCopier.vbs.
 # 26.49.8 (03.12.2026) — файлы правил больше не копируются на сервер 1С.
+# 26.49.9 (03.12.2026) — UserManual.md не копируется на сервер 1С.
