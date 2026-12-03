@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.23 от 03.12.2026
+﻿# Версия файла: 26.49.24 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.23"
+$consoleVersion = "26.49.24"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -63,6 +63,29 @@ trap {
 }
 
 Write-Log "старт: профиль=$Profile; сервер=$ServerUrl; модель=$Model; пользователь=$env:USERNAME"
+
+# Ensure-CliPath: добавляет папку CLI в PATH пользователя (реестр) и в PATH текущего
+# процесса, чтобы команда ocrst работала без ".\" сразу после выхода из консоли и в
+# следующих запусках. Повторно папка не добавляется.
+function Ensure-CliPath {
+    $dir = if ($PSScriptRoot) { $PSScriptRoot } else { "H:\1CLink\CLI" }
+    if (-not (Test-Path $dir)) { return }
+    $dir = (Resolve-Path $dir).Path.TrimEnd('\')
+    $same = { param($p) $p.TrimEnd('\') -ieq $dir }
+    $inProcess = @($env:Path -split ';' | Where-Object { $_ -and (& $same $_) }).Count -gt 0
+    if (-not $inProcess) { $env:Path = ($env:Path.TrimEnd(';') + ';' + $dir) }
+    try {
+        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+        $parts = @($userPath -split ';' | Where-Object { $_ })
+        $present = @($parts | Where-Object { & $same $_ }).Count -gt 0
+        if (-not $present) {
+            [Environment]::SetEnvironmentVariable('Path', ((@($parts) + $dir) -join ';'), 'User')
+            Write-Log ("PATH: добавлена папка " + $dir)
+        }
+    }
+    catch { Write-Log ("PATH: ошибка записи " + $_.Exception.Message) "ERROR" }
+}
+Ensure-CliPath
 
 # Get-Password: возвращает код профиля. Приоритет: -Password, -PasswordFile,
 # сохранённый DPAPI-файл %LOCALAPPDATA%\OpenCode\secrets\<профиль>.cred, затем запрос и сохранение.
@@ -479,3 +502,4 @@ finally {
 # 26.49.21 (03.12.2026) — резервная модель DeepSeek V4.1 Flash, если сервер не вернул default.
 # 26.49.22 (03.12.2026) — исправлены кавычки в строке справки (ошибка пути H:\...).
 # 26.49.23 (03.12.2026) — ожидание ответа опросом сессии (180 с), clear/cls и /clear.
+# 26.49.24 (03.12.2026) — при старте папка CLI добавляется в PATH пользователя и процесса.
