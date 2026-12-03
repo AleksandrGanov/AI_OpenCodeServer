@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 03.12.2026
 # Название файла: notify.ps1
 # Всплывающее уведомление в правом нижнем углу экрана на заданное число секунд.
 param(
@@ -11,7 +11,7 @@ try { Add-Type -AssemblyName System.Windows.Forms } catch { exit 0 }
 try { Add-Type -AssemblyName System.Drawing } catch { exit 0 }
 
 $text = if ($Spent -gt 0) { "Ответ готов за $Spent с" } else { "Ответ готов" }
-$form = New-Object System.Windows.Forms.Form
+$form = New-Object NoActivateForm
 $form.FormBorderStyle = "None"
 $form.StartPosition = "Manual"
 $form.TopMost = $true
@@ -65,3 +65,4 @@ $form.Dispose()
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: уведомление 10 секунд, закрытие по клику.
+# 26.49.2 (03.12.2026) — уведомление не забирает фокус (WS_EX_NOACTIVATE).
