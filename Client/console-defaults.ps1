@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.13 от 03.12.2026
+﻿# Версия файла: 26.49.14 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -148,9 +148,8 @@ public static class OCConsoleFont
         $fh = $FontHeight
         $max = $raw.MaxPhysicalWindowSize
         while ($fh -ge 8) {
-            $fw = [int16][Math]::Round($fh / 2)
-            $ok = [OCConsoleFont]::Set("Consolas", $fw, [int16]$fh)
-            if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", $fw, [int16]$fh) }
+            $ok = [OCConsoleFont]::Set("Consolas", 0, [int16]$fh)
+            if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", 0, [int16]$fh) }
             Start-Sleep -Milliseconds 150
             $max = $raw.MaxPhysicalWindowSize
             if ($max.Width -ge $Width -and $max.Height -ge $Height) { break }
@@ -198,3 +197,4 @@ public static class OCConsoleFont
 # 26.49.11 (03.12.2026) — цвет ответов RGB 226,239,216.
 # 26.49.12 (03.12.2026) — параметры пишутся и в ключи ярлыков OpenCode.
 # 26.49.13 (03.12.2026) — подбор шрифта по MaxPhysicalWindowSize с паузой; в лог пишется максимум экрана.
+# 26.49.14 (03.12.2026) — ширина шрифта выбирается системой (X=0), чтобы Lucida/Consolas меняли размер.
