@@ -1,10 +1,11 @@
-﻿# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 03.12.2026
 # Название файла: ocrst.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
 
 $ErrorActionPreference = "Continue"
-$logDir = Join-Path $PSScriptRoot "logs"
+$base = if ($PSScriptRoot) { $PSScriptRoot } else { "C:\OpenCode\ChControl" }
+$logDir = Join-Path $base "logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + "_ocrst.log")
 
@@ -23,7 +24,8 @@ function Test-Admin {
 
 if (-not (Test-Admin) -and -not $NoElevate) {
     Write-Log "требуются права администратора, перезапуск с UAC"
-    Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    $self = if ($PSCommandPath) { $PSCommandPath } else { Join-Path $base "ocrst.ps1" }
+    Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$self`""
     exit
 }
 
@@ -85,3 +87,4 @@ Start-Sleep -Seconds 2
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
+# 26.49.2 (03.12.2026) — работа через scriptblock: путь базы, если PSScriptRoot пуст.

@@ -1,10 +1,11 @@
-﻿# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 03.12.2026
 # Название файла: ocupd.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
 
 $ErrorActionPreference = "Continue"
-$logDir = Join-Path $PSScriptRoot "logs"
+$base = if ($PSScriptRoot) { $PSScriptRoot } else { "C:\OpenCode\ChControl" }
+$logDir = Join-Path $base "logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + "_ocupd.log")
 
@@ -59,7 +60,7 @@ foreach ($file in @("opencode-console.ps1", "create-shortcuts.ps1", "UserManual.
 Update-Repo -Path $server -Msg $Message
 
 # 4. Перезапуск серверов через ocrst (задача OpenCodeRestart, без UAC если установлена).
-$ocrst = Join-Path $PSScriptRoot "ocrst.cmd"
+$ocrst = Join-Path $base "ocrst.cmd"
 if (Test-Path $ocrst) {
     Write-Log "запуск ocrst"
     & $ocrst
@@ -75,3 +76,4 @@ Write-Host "ocupd: готово"
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
+# 26.49.2 (03.12.2026) — база путей при запуске через scriptblock.
