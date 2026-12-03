@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.31 от 03.12.2026
+﻿# Версия файла: 26.49.32 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.31"
+$consoleVersion = "26.49.32"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -152,7 +152,7 @@ $defaultsDir = if ($PSScriptRoot) { $PSScriptRoot } else { "H:\1CLink\CLI" }
 $defaultsScript = Join-Path $defaultsDir "console-defaults.ps1"
 if (Test-Path $defaultsScript) {
     . $defaultsScript
-    if (-not $Prompt) { Set-ConsoleLayout -Width 120 -Height 36 -FontHeight 18 }
+    if (-not $Prompt) { Set-ConsoleLayout -Width 140 -Height 50 -FontHeight 14 }
 }
 else {
     Write-Log "console-defaults.ps1 не найден" "ERROR"
@@ -755,3 +755,4 @@ finally {
 # 26.49.29 (03.12.2026) — единые размер окна 120x36 и шрифт Consolas 18 у всех пользователей.
 # 26.49.30 (03.12.2026) — команда /pipeline; показ текста отказа привратника; порты 4097-4099 (за привратником).
 # 26.49.31 (03.12.2026) — единые параметры консоли вынесены в console-defaults.ps1 (цвета, QuickEdit, InsertMode, позиция).
+# 26.49.32 (03.12.2026) — параметры: Consolas 14, окно 140x50, буфер 5000, серый текст, позиция 550x90.

@@ -1,4 +1,4 @@
-# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -7,10 +7,10 @@
 # чтобы новые окна открывались сразу с нужным видом.
 function Set-ConsoleRegistryPrefs {
     param(
-        [int]$Width = 120,
-        [int]$Height = 36,
-        [int]$FontHeight = 18,
-        [int]$BufferHeight = 3000
+        [int]$Width = 140,
+        [int]$Height = 50,
+        [int]$FontHeight = 14,
+        [int]$BufferHeight = 5000
     )
     $keys = @(
         "HKCU:\Console",
@@ -22,10 +22,10 @@ function Set-ConsoleRegistryPrefs {
         FontSize         = ($FontHeight -shl 16)
         ScreenBufferSize = (($BufferHeight -shl 16) -bor $Width)
         WindowSize       = (($Height -shl 16) -bor $Width)
-        WindowPosition   = ((40 -shl 16) -bor 40)
+        WindowPosition   = ((90 -shl 16) -bor 550)
         QuickEdit        = 1
         InsertMode       = 1
-        ScreenColors     = 0x0F
+        ScreenColors     = 0x07
         PopupColors      = 0xF5
         CursorSize       = 25
     }
@@ -43,11 +43,11 @@ function Set-ConsoleRegistryPrefs {
 # Set-ConsoleLayout: применяет параметры к текущему окну (шрифт, буфер, размер, цвета)
 # и записывает их в реестр для новых окон. Размер подгоняется под экран.
 function Set-ConsoleLayout {
-    param([int]$Width = 120, [int]$Height = 36, [int]$FontHeight = 18)
-    Set-ConsoleRegistryPrefs -Width $Width -Height $Height -FontHeight $FontHeight
+    param([int]$Width = 140, [int]$Height = 50, [int]$FontHeight = 14, [int]$BufferHeight = 5000)
+    Set-ConsoleRegistryPrefs -Width $Width -Height $Height -FontHeight $FontHeight -BufferHeight $BufferHeight
 
     try {
-        [Console]::ForegroundColor = [ConsoleColor]::White
+        [Console]::ForegroundColor = [ConsoleColor]::Gray
         [Console]::BackgroundColor = [ConsoleColor]::Black
     } catch { }
 
@@ -79,6 +79,20 @@ public static class OCConsoleFont
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetCurrentConsoleFontEx(IntPtr hConsoleOutput, bool bMaximumWindow, ref CONSOLE_FONT_INFO_EX cfi);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetConsoleWindow();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+    // Move: переносит окно консоли в заданную позицию (без изменения размера).
+    public static bool Move(int x, int y)
+    {
+        IntPtr h = GetConsoleWindow();
+        if (h == IntPtr.Zero) return false;
+        return SetWindowPos(h, IntPtr.Zero, x, y, 0, 0, 0x0005);
+    }
+
     public static bool Set(string face, short width, short height)
     {
         IntPtr h = GetStdHandle(-11);
@@ -104,19 +118,21 @@ public static class OCConsoleFont
         $max = $raw.MaxPhysicalWindowSize
         $w = [Math]::Max(80, [Math]::Min($Width, [int]$max.Width))
         $h = [Math]::Max(25, [Math]::Min($Height, [int]$max.Height))
-        try { $raw.BufferSize = New-Object Management.Automation.Host.Size($w, 3000) } catch { }
+        try { $raw.BufferSize = New-Object Management.Automation.Host.Size($w, $BufferHeight) } catch { }
         try { $raw.WindowSize = New-Object Management.Automation.Host.Size($w, $h) } catch { }
         try { $raw.WindowTitle = "OpenCode Console" } catch { }
+        try { [void][OCConsoleFont]::Move(550, 90) } catch { }
     } catch { }
 
     try { Clear-Host } catch { }
 }
 
 # Краткое описание функционала файла:
-# Задаёт единый вид консоли OpenCode у всех пользователей: шрифт Consolas 18, окно 120x36,
-# буфер 3000, белый текст на чёрном фоне, включённые QuickEdit и InsertMode, фиксированная
-# позиция окна (автопозиция отключена). Параметры пишутся в HKCU\Console и применяются к
+# Задаёт единый вид консоли OpenCode у всех пользователей: шрифт Consolas 14, окно 140x50,
+# буфер 5000, серый текст на чёрном фоне, включённые QuickEdit и InsertMode, фиксированная
+# позиция окна 550x90 (автопозиция отключена). Параметры пишутся в HKCU\Console и применяются к
 # текущему окну; используются консолью и create-shortcuts.ps1.
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: реестр + текущее окно, цвета, QuickEdit/InsertMode.
+# 26.49.2 (03.12.2026) — значения: Consolas 14, окно 140x50, буфер 5000, серый текст, позиция 550x90.
