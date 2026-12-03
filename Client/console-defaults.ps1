@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.19 от 03.12.2026
+﻿# Версия файла: 26.49.20 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -215,18 +215,7 @@ public static class OCConsoleFont
         Start-Sleep -Milliseconds 200
         try { $raw.BufferSize = New-Object Management.Automation.Host.Size($Width, $BufferHeight) } catch { }
         try { $raw.WindowTitle = "OpenCode Console" } catch { }
-        $tw = $Width
-        $th = $Height
-        for ($try = 1; $try -le 4; $try++) {
-            try { $raw.WindowSize = New-Object Management.Automation.Host.Size($tw, $th) } catch { }
-            Start-Sleep -Milliseconds 150
-            $cw = 0; $ch = 0
-            try { $cw = [OCConsoleFont]::GetColumns(); $ch = [OCConsoleFont]::GetRows() } catch { }
-            if ($cw -eq 0 -or $ch -eq 0) { $cw = $raw.WindowSize.Width; $ch = $raw.WindowSize.Height }
-            if ($cw -eq $Width -and $ch -eq $Height) { break }
-            $tw = $tw + ($Width - $cw)
-            $th = $th + ($Height - $ch)
-        }
+        try { $raw.WindowSize = New-Object Management.Automation.Host.Size($Width, $Height) } catch { }
         try { [void][OCConsoleFont]::Move(550, 90) } catch { }
         $actual = $raw.WindowSize
         $max = $raw.MaxPhysicalWindowSize
@@ -269,3 +258,5 @@ public static class OCConsoleFont
 # 26.49.17 (03.12.2026) — резервная установка размера окна, если пиксельный вариант не дал 140x50.
 # 26.49.18 (03.12.2026) — ResizeTo повторяет подгонку по фактическим колонкам буфера.
 # 26.49.19 (03.12.2026) — окно ставится компенсацией фактических строк/колонок до 140x50.
+# 26.49.20 (03.12.2026) — простая установка окна 140x50 без компенсации.
+# 26.49.20 (03.12.2026) — простая установка окна 140x50 без компенсации.

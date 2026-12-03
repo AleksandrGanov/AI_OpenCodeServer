@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.54 от 03.12.2026
+﻿# Версия файла: 26.49.55 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:AnswerColor = [ConsoleColor]::White
-$consoleVersion = "26.49.54"
+$consoleVersion = "26.49.55"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -174,7 +174,7 @@ function Save-CliSize {
         if (-not $obj.users) { $obj | Add-Member -Force -NotePropertyName users -NotePropertyValue ([pscustomobject]@{}) }
         $ws = $host.UI.RawUI.WindowSize
         $bs = $host.UI.RawUI.BufferSize
-        $val = [pscustomobject]@{ width = [int]$ws.Width; height = [int]$ws.Height; bufferHeight = [int]$bs.Height; fontHeight = [int]$script:FontHeightUsed }
+        $val = [pscustomobject]@{ width = [Math]::Max(140, [int]$ws.Width); height = [Math]::Max(50, [int]$ws.Height); bufferHeight = [int]$bs.Height; fontHeight = [int]$script:FontHeightUsed }
         $obj.users | Add-Member -Force -NotePropertyName $env:USERNAME -NotePropertyValue $val
         [IO.File]::WriteAllText($script:CliConfPath, ($obj | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
     } catch { }
@@ -187,7 +187,7 @@ if (Test-Path $defaultsScript) {
     if (Test-Path $showCodeScript) { . $showCodeScript }
     if (-not $Prompt) {
         $sz = Get-CliSize $env:USERNAME
-        if ($sz) { Set-ConsoleLayout -Width ([int]$sz.width) -Height ([int]$sz.height) -FontHeight ([int]$sz.fontHeight) -BufferHeight ([int]$sz.bufferHeight) }
+        if ($sz -and [int]$sz.width -ge 140 -and [int]$sz.height -ge 50) { Set-ConsoleLayout -Width ([int]$sz.width) -Height ([int]$sz.height) -FontHeight ([int]$sz.fontHeight) -BufferHeight ([int]$sz.bufferHeight) }
         else { Set-ConsoleLayout -Width 140 -Height 50 -FontHeight 14 }
         $fact = 0
         try { $fact = [OCConsoleFont]::GetColumns() } catch { }
@@ -851,3 +851,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.52 (03.12.2026) — в лог добавлен максимум экрана.
 # 26.49.53 (03.12.2026) — в лог добавлены фактические колонки буфера.
 # 26.49.54 (03.12.2026) — CliConf.json: размеры окна сохраняются по пользователю.
+# 26.49.55 (03.12.2026) — размеры меньше 140x50 не принимаются и не сохраняются.
