@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.3 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
@@ -53,7 +53,7 @@ foreach ($task in $tasks) {
         Write-Log ("run " + $task)
     }
 }
-Start-Sleep -Seconds 6
+Start-Sleep -Seconds 8
 
 # 4. Проверяем число доступных моделей на 4097/4098.
 $profiles = @(
@@ -65,16 +65,19 @@ foreach ($pr in $profiles) {
     if (-not (Test-Path $pwFile)) { continue }
     $pw = (Get-Content $pwFile -Raw).Trim()
     $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))
-    try {
-        $r = Invoke-RestMethod -Uri ("http://192.168.1.69:" + $pr.Port + "/api/model") -Headers @{ Authorization = "Basic $b64" } -TimeoutSec 10
-        $count = @($r.data | Where-Object { $_.type -eq "chat" -and $_.enabled }).Count
-        Write-Log ("verify " + $pr.Name + " port=" + $pr.Port + " models=" + $count)
-        Write-Host ("  " + $pr.Name + ":" + $pr.Port + " — моделей " + $count)
+    $count = 0
+    for ($try = 1; $try -le 4; $try++) {
+        try {
+            $r = Invoke-RestMethod -Uri ("http://192.168.1.69:" + $pr.Port + "/api/model") -Headers @{ Authorization = "Basic $b64" } -TimeoutSec 10
+            $count = @($r.data | Where-Object { $_.type -eq "chat" -and $_.enabled }).Count
+            if ($count -gt 0) { break }
+        }
+        catch { }
+        Start-Sleep -Seconds 5
     }
-    catch {
-        Write-Log ("verify error " + $pr.Name + ": " + $_.Exception.Message)
-        Write-Host ("  " + $pr.Name + ":" + $pr.Port + " — ошибка проверки") -ForegroundColor Yellow
-    }
+    Write-Log ("verify " + $pr.Name + " port=" + $pr.Port + " models=" + $count)
+    if ($count -gt 0) { Write-Host ("  " + $pr.Name + ":" + $pr.Port + " — моделей " + $count) }
+    else { Write-Host ("  " + $pr.Name + ":" + $pr.Port + " — модели не загрузились") -ForegroundColor Yellow }
 }
 
 Write-Host "ocrst: готово"
@@ -89,3 +92,4 @@ Start-Sleep -Seconds 2
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — работа через scriptblock: путь базы, если PSScriptRoot пуст.
 # 26.49.3 (03.12.2026) — файл переименован в ocrst-run.ps1, чтобы ocrst разрешался в ocrst.cmd.
+# 26.49.4 (03.12.2026) — проверка моделей с повторами, ожидание загрузки серверов.
