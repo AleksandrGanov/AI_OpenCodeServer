@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.56 от 03.12.2026
+﻿# Версия файла: 26.49.57 от 04.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -551,7 +551,8 @@ function Get-MenuCommand {
 # Show-Help: справка с нумерованным списком команд.
 function Show-Help {
     Write-Host 'Панель OpenCode. Ввод — после приглашения ">"; ответ — в этом же окне ниже.' -ForegroundColor DarkGray
-    Write-Host "↑/↓ — история команд." -ForegroundColor DarkGray
+    Write-Host "↑/↓ - история команд." -ForegroundColor DarkGray
+    Write-Host "Ctrl+Enter - новая строка, Enter - отправка сообщения." -ForegroundColor DarkGray
     foreach ($item in $script:menuItems) {
         Write-Host ("  {0,2}. {1}" -f $item.N, $item.Text) -ForegroundColor DarkGray
     }
@@ -570,52 +571,84 @@ function Redraw-Input {
     $pad = $w - $text.Length
     [Console]::Write("`r" + $text + (" " * $pad) + "`r" + $text)
 }
-# Read-LineWithHistory: читает строку посимвольно, поддерживает Backspace и историю ↑/↓.
+# Clear-InputArea: стирает область многострочного ввода от строки Top до текущей
+# и возвращает курсор в начало ввода.
+function Clear-InputArea {
+    param([int]$Top, [int]$Left)
+    try {
+        $w = [Math]::Max(20, [int][Console]::BufferWidth - 1)
+        $curRow = [Console]::CursorTop
+        for ($r = $Top; $r -le $curRow; $r++) {
+            if ($r -lt 0) { continue }
+            [Console]::SetCursorPosition(0, $r)
+            [Console]::Write((" " * $w))
+        }
+        [Console]::SetCursorPosition($Left, $Top)
+    } catch { }
+}
+
+# Read-LineWithHistory: ввод с историей ↑/↓; Enter — отправка, Ctrl+Enter (Shift+Enter) —
+# новая строка, текст отправляется одним сообщением с сохранением переносов.
 function Read-LineWithHistory {
     param([string]$Prompt = "> ")
     try { [Console]::ForegroundColor = [ConsoleColor]::White } catch { }
-    $line = ""
+    $lines = New-Object System.Collections.ArrayList
+    [void]$lines.Add("")
+    $cont = "  "
     $histIndex = $script:cmdHistory.Count
     $draft = ""
     [Console]::Write($Prompt)
+    $startTop = [Console]::CursorTop
+    $startLeft = [Console]::CursorLeft
     while ($true) {
         $key = [Console]::ReadKey($true)
         if ($key.Key -eq [ConsoleKey]::Enter) {
-            [Console]::WriteLine()
-            if ($line.Trim().Length -gt 0) {
-                $last = if ($script:cmdHistory.Count -gt 0) { $script:cmdHistory[$script:cmdHistory.Count - 1] } else { "" }
-                if ($line -ne $last) { [void]$script:cmdHistory.Add($line) }
+            $newLine = ([int]($key.Modifiers -band [ConsoleModifiers]::Control) -ne 0) -or ([int]($key.Modifiers -band [ConsoleModifiers]::Shift) -ne 0)
+            if ($newLine) {
+                [Console]::WriteLine()
+                [Console]::Write($cont)
+                [void]$lines.Add("")
+                continue
             }
-            return $line
+            [Console]::WriteLine()
+            $text = ($lines -join "`n")
+            if ($text.Trim().Length -gt 0 -and $lines.Count -eq 1) {
+                $last = if ($script:cmdHistory.Count -gt 0) { $script:cmdHistory[$script:cmdHistory.Count - 1] } else { "" }
+                if ($text -ne $last) { [void]$script:cmdHistory.Add($text) }
+            }
+            return $text
         }
         elseif ($key.Key -eq [ConsoleKey]::Backspace) {
-            if ($line.Length -gt 0) {
-                $line = $line.Substring(0, $line.Length - 1)
+            $cur = [string]$lines[$lines.Count - 1]
+            if ($cur.Length -gt 0) {
+                $lines[$lines.Count - 1] = $cur.Substring(0, $cur.Length - 1)
                 [Console]::Write("`b `b")
             }
         }
         elseif ($key.Key -eq [ConsoleKey]::UpArrow) {
-            if ($histIndex -gt 0) {
-                if ($histIndex -eq $script:cmdHistory.Count) { $draft = $line }
+            if ($lines.Count -eq 1 -and $histIndex -gt 0) {
+                if ($histIndex -eq $script:cmdHistory.Count) { $draft = [string]$lines[0] }
                 $histIndex--
-                $line = $script:cmdHistory[$histIndex]
-                Redraw-Input -Prompt $Prompt -Line $line
+                $lines[0] = $script:cmdHistory[$histIndex]
+                Redraw-Input -Prompt $Prompt -Line ([string]$lines[0])
             }
         }
         elseif ($key.Key -eq [ConsoleKey]::DownArrow) {
-            if ($histIndex -lt $script:cmdHistory.Count) {
+            if ($lines.Count -eq 1 -and $histIndex -lt $script:cmdHistory.Count) {
                 $histIndex++
-                if ($histIndex -eq $script:cmdHistory.Count) { $line = $draft }
-                else { $line = $script:cmdHistory[$histIndex] }
-                Redraw-Input -Prompt $Prompt -Line $line
+                if ($histIndex -eq $script:cmdHistory.Count) { $lines[0] = $draft }
+                else { $lines[0] = $script:cmdHistory[$histIndex] }
+                Redraw-Input -Prompt $Prompt -Line ([string]$lines[0])
             }
         }
         elseif ($key.Key -eq [ConsoleKey]::Escape) {
-            $line = ""
-            Redraw-Input -Prompt $Prompt -Line ""
+            Clear-InputArea -Top $startTop -Left $startLeft
+            $lines.Clear()
+            [void]$lines.Add("")
+            [Console]::Write($Prompt)
         }
         elseif ($key.KeyChar -ne [char]0) {
-            $line += $key.KeyChar
+            $lines[$lines.Count - 1] = [string]$lines[$lines.Count - 1] + $key.KeyChar
             [Console]::Write($key.KeyChar)
         }
     }
@@ -669,9 +702,9 @@ while ($true) {
     Save-CliSize
     $line = Read-LineWithHistory -Prompt "> "
     if ($null -eq $line) { break }
-    $line = $line.Trim()
+    if ($line -match "`n") { $line = $line.TrimEnd() } else { $line = $line.Trim() }
     if ($line.Length -eq 0) { continue }
-    Write-Log ("ВВОД: " + $line)
+    Write-Log ("ВВОД: " + ($line -replace "`r?`n", " / "))
     if ($script:menuMode -and $line -match '^\d+$') {
         $mapped = Get-MenuCommand $line
         if (-not $mapped) { Write-Host "Нет такого пункта" -ForegroundColor Yellow; continue }
@@ -854,3 +887,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.54 (03.12.2026) — CliConf.json: размеры окна сохраняются по пользователю.
 # 26.49.55 (03.12.2026) — размеры меньше 140x50 не принимаются и не сохраняются.
 # 26.49.56 (03.12.2026) — номера меню обрабатываются до всех команд: 5 (/clear) больше не уходит модели.
+# 26.49.57 (04.12.2026) - многострочный ввод: Ctrl+Enter/Shift+Enter добавляет строку, Enter отправляет; Esc очищает ввод.
