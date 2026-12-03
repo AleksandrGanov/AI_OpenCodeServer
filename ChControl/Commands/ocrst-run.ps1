@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.6 от 03.12.2026
+﻿# Версия файла: 26.49.7 от 03.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
@@ -68,8 +68,9 @@ Start-Sleep -Seconds 8
 
 # 4. Проверяем число доступных моделей на 4097/4098.
 $profiles = @(
-    @{ Name = "Ganov";  Port = 5097 },
-    @{ Name = "1cUser"; Port = 5098 }
+    @{ Name = "Ganov";     Port = 5097 },
+    @{ Name = "1cUser";    Port = 5098 },
+    @{ Name = "Confaster"; Port = 5099 }
 )
 foreach ($pr in $profiles) {
     $pwFile = "C:\OpenCode\Users\$($pr.Name)\password.txt"
@@ -106,3 +107,4 @@ Start-Sleep -Seconds 2
 # 26.49.4 (03.12.2026) — проверка моделей с повторами, ожидание загрузки серверов.
 # 26.49.5 (03.12.2026) — логи в ChControl\Logs; проверка моделей на внутренних портах 5097/5098.
 # 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst], хранение 30 дней.
+# 26.49.7 (03.12.2026) — проверка моделей также для Confaster (5099).
