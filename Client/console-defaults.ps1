@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.9 от 03.12.2026
+﻿# Версия файла: 26.49.10 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -145,17 +145,28 @@ public static class OCConsoleFont
 '@ -ErrorAction Stop
         $raw = $host.UI.RawUI
         $fh = $FontHeight
+        $w = $Width
+        $h = $Height
         while ($fh -ge 8) {
             $fw = [int16][Math]::Round($fh / 2)
             $ok = [OCConsoleFont]::Set("Consolas", $fw, [int16]$fh)
             if (-not $ok) { [void][OCConsoleFont]::Set("Lucida Console", $fw, [int16]$fh) }
-            $max = $raw.MaxPhysicalWindowSize
-            if ($max.Width -ge $Width -and $max.Height -ge $Height) { break }
+            try { $raw.BufferSize = New-Object Management.Automation.Host.Size($Width, $BufferHeight) } catch { }
+            try {
+                $raw.WindowSize = New-Object Management.Automation.Host.Size($Width, $Height)
+                $cur = $raw.WindowSize
+                if ($cur.Width -eq $Width -and $cur.Height -eq $Height) { $w = $Width; $h = $Height; break }
+            } catch { }
             $fh--
         }
-        $max = $raw.MaxPhysicalWindowSize
-        $w = [Math]::Max(80, [Math]::Min($Width, [int]$max.Width))
-        $h = [Math]::Max(25, [Math]::Min($Height, [int]$max.Height))
+        if ($fh -lt 8) {
+            $max = $raw.MaxPhysicalWindowSize
+            $w = [Math]::Max(80, [Math]::Min($Width, [int]$max.Width))
+            $h = [Math]::Max(25, [Math]::Min($Height, [int]$max.Height))
+            $fh = 8
+        }
+        try { $raw.BufferSize = New-Object Management.Automation.Host.Size($w, $BufferHeight) } catch { }
+        try { $raw.WindowSize = New-Object Management.Automation.Host.Size($w, $h) } catch { }
         try { $raw.BufferSize = New-Object Management.Automation.Host.Size($w, $BufferHeight) } catch { }
         try { $raw.WindowSize = New-Object Management.Automation.Host.Size($w, $h) } catch { }
         try { $raw.WindowTitle = "OpenCode Console" } catch { }
@@ -187,3 +198,4 @@ public static class OCConsoleFont
 # 26.49.7 (03.12.2026) — палитра Gray = RGB 56,56,56 для фона блоков кода.
 # 26.49.8 (03.12.2026) — цвет ответов RGB 226,239,16.
 # 26.49.9 (03.12.2026) — фактические окно и шрифт сохраняются для журнала.
+# 26.49.10 (03.12.2026) — шрифт уменьшается до точного окна 140x50 (проверка реальным размером).
