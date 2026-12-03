@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.12 от 03.12.2026 -->
+<!-- Версия файла: 26.49.13 от 03.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -76,6 +76,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\ChControl\instal
 ```
 
 Создаётся задача `OpenCodeRestart` от SYSTEM с высшими правами; `ocrst.cmd` запускает её.
+
+## ocupd — конвейер обновления
+
+`C:\OpenCode\ChControl\ocupd.cmd` — одна команда на весь цикл:
+
+1. `git add/commit/push` в `C:\OpenCode` (AI_OpenCodeServer);
+2. копирование `Client` в `\\server\1CLink\CLI`;
+3. `git add/commit/push` в `\\server\1CLink` (AI_1CLinkServer);
+4. `ocrst` — перезапуск серверов и проверка моделей.
+
+Лог: `C:\OpenCode\ChControl\logs\yyyyMMdd_ocupd.log`.
 
 ## Подключение с сервера 1С
 
@@ -161,3 +172,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.10 (03.12.2026) — папка client переименована в Client.
 26.49.11 (03.12.2026) — команда ocrst: сброс серверов и проверка моделей.
 26.49.12 (03.12.2026) — ocrst без UAC через задачу OpenCodeRestart.
+26.49.13 (03.12.2026) — ocupd: файлы -> git -> перезапуск.
