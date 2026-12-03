@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.24 от 03.12.2026
+﻿# Версия файла: 26.49.25 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.24"
+$consoleVersion = "26.49.25"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -199,16 +199,45 @@ function Get-DefaultModel {
     return ""
 }
 
+# Show-Notification: всплывающая подсказка в трее Windows (balloon) о готовом ответе.
+# Иконка создаётся один раз и переиспользуется до выхода из консоли.
+$script:TrayIcon = $null
+function Show-Notification {
+    param([string]$Text)
+    try {
+        if (-not $script:TrayIcon) {
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -AssemblyName System.Drawing
+            $script:TrayIcon = New-Object System.Windows.Forms.NotifyIcon
+            $script:TrayIcon.Icon = [System.Drawing.SystemIcons]::Information
+            $script:TrayIcon.Text = "OpenCode Console"
+            $script:TrayIcon.Visible = $true
+        }
+        $script:TrayIcon.BalloonTipTitle = "OpenCode"
+        $script:TrayIcon.BalloonTipText = $Text
+        $script:TrayIcon.ShowBalloonTip(5000)
+        try { [Console]::Beep(800, 150) } catch { }
+    } catch { }
+}
+
 # Send-Prompt: отправляет текст в сессию, ждёт завершения и возвращает текст ответа ассистента.
 function Send-Prompt {
     param([string]$SessionID, [string]$Text)
     Write-Log ("ВОПРОС: " + $Text)
     $start = [int64](([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalMilliseconds)
+    $startTime = Get-Date
+    $tick = 0
     try {
         $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = $Text }
         $deadline = (Get-Date).AddSeconds(180)
         while ((Get-Date) -lt $deadline) {
             Start-Sleep -Milliseconds 1000
+            $tick++
+            if (-not $Prompt) {
+                $oldColor = [Console]::ForegroundColor
+                try { [Console]::ForegroundColor = [ConsoleColor]::DarkGray; [Console]::Write(("`r  думаю {0} с... " -f $tick)) }
+                finally { [Console]::ForegroundColor = $oldColor }
+            }
             try {
                 $s = Invoke-Api -Method Get -Path "/api/session/$SessionID"
                 if ($s.data.time.idle -and [int64]$s.data.time.idle -ge $start) { break }
@@ -222,6 +251,9 @@ function Send-Prompt {
         Write-Log ("ожидание прервано: " + $_.Exception.Message) "ERROR"
         throw
     }
+    finally {
+        if ($tick -gt 0 -and -not $Prompt) { [Console]::Write(("`r" + (" " * 24) + "`r")) }
+    }
     $r = Invoke-Api -Method Get -Path "/api/session/$SessionID/message?type=assistant&order=desc&limit=1"
     if (-not $r.data -or $r.data.Count -eq 0) { Write-Log "ответ: пустой"; return "(пустой ответ)" }
     $parts = @()
@@ -230,6 +262,10 @@ function Send-Prompt {
     }
     $answer = ($parts -join "`n")
     Write-Log ("ОТВЕТ: " + $answer)
+    if (-not $Prompt) {
+        $sec = [int]((Get-Date) - $startTime).TotalSeconds
+        Show-Notification ("Ответ готов за {0} с" -f $sec)
+    }
     return $answer
 }
 
@@ -476,6 +512,7 @@ while ($true) {
 }
 finally {
     try { $null = Invoke-Api -Method Post -Path "/api/session/$Session/interrupt" -TimeoutSec 3 } catch { }
+    if ($script:TrayIcon) { try { $script:TrayIcon.Visible = $false; $script:TrayIcon.Dispose() } catch { } }
     Write-Log "выход"
 }
 
@@ -503,3 +540,4 @@ finally {
 # 26.49.22 (03.12.2026) — исправлены кавычки в строке справки (ошибка пути H:\...).
 # 26.49.23 (03.12.2026) — ожидание ответа опросом сессии (180 с), clear/cls и /clear.
 # 26.49.24 (03.12.2026) — при старте папка CLI добавляется в PATH пользователя и процесса.
+# 26.49.25 (03.12.2026) — счётчик «думаю N с» и всплывающая подсказка в трее о готовом ответе.
