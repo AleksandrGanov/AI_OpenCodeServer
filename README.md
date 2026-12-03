@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.13 от 03.12.2026 -->
+<!-- Версия файла: 26.49.14 от 03.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -72,10 +72,11 @@ powershell -File C:\OpenCode\ChControl\opencode-control.ps1 -Action restart -Pro
 Чтобы `ocrst` не требовал UAC, один раз от администратора:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\ChControl\install-ocrst-task.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\ChControl\install-ocrst-watcher.ps1
 ```
 
-Создаётся задача `OpenCodeRestart` от SYSTEM с высшими правами; `ocrst.cmd` запускает её.
+Создаётся задача `OpenCodeRestartWatcher` от SYSTEM при старте машины. Наблюдатель проверяет
+файл `restart.request`; `ocrst.cmd` только создаёт этот файл и ждёт лог.
 
 ## ocupd — конвейер обновления
 
@@ -173,3 +174,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.11 (03.12.2026) — команда ocrst: сброс серверов и проверка моделей.
 26.49.12 (03.12.2026) — ocrst без UAC через задачу OpenCodeRestart.
 26.49.13 (03.12.2026) — ocupd: файлы -> git -> перезапуск.
+26.49.14 (03.12.2026) — ocrst через наблюдатель restart.request, без UAC и прав на задачу.
