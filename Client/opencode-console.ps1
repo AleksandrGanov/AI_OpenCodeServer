@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.20 от 03.12.2026
+﻿# Версия файла: 26.49.21 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.20"
+$consoleVersion = "26.49.21"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -340,7 +340,9 @@ function Show-Menu {
 $profilePassword = Get-Password
 $script:Headers = Get-AuthHeader -Pw $profilePassword
 $serverDefault = Get-DefaultModel
-$displayModel = if ($Model) { $Model } elseif ($serverDefault) { $serverDefault } else { "(неизвестно)" }
+$fallbackModel = "opencode-go/deepseek-v4.1-flash"
+if (-not $serverDefault -and -not $Model) { $Model = $fallbackModel }
+$displayModel = if ($Model) { $Model } elseif ($serverDefault) { $serverDefault } else { $fallbackModel }
 if (-not $Prompt) {
     $serverVersion = Get-ServerVersion
     Show-Banner -ServerVersion $serverVersion
@@ -456,3 +458,4 @@ finally {
 # 26.49.18 (03.12.2026) — /models больше не выводит сырые объекты (Show-Models -Return).
 # 26.49.19 (03.12.2026) — interrupt при выходе с таймаутом 3 с, окно закрывается быстрее.
 # 26.49.20 (03.12.2026) — единый нумерованный список команд на старте, /help и /menu; ввод номера.
+# 26.49.21 (03.12.2026) — резервная модель DeepSeek V4.1 Flash, если сервер не вернул default.
