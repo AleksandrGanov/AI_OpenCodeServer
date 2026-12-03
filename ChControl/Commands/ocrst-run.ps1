@@ -17,11 +17,16 @@ function Write-Log {
     param([string]$Message)
     $line = "{0} [ocrst] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message
     for ($i = 0; $i -lt 3; $i++) {
+        $fs = $null
         try {
-            [IO.File]::AppendAllText($logFile, $line + "`r`n", (New-Object Text.UTF8Encoding($false)))
+            $fs = [IO.File]::Open($logFile, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
+            $sw = New-Object IO.StreamWriter($fs, (New-Object Text.UTF8Encoding($false)))
+            $sw.WriteLine($line)
+            $sw.Dispose()
             break
         }
         catch { Start-Sleep -Milliseconds 50 }
+        finally { if ($fs) { $fs.Dispose() } }
     }
     if (-not $script:LogCleaned) {
         $script:LogCleaned = $true
@@ -113,4 +118,4 @@ Start-Sleep -Seconds 2
 # 26.49.5 (03.12.2026) — логи в ChControl\Logs; проверка моделей на внутренних портах 5097/5098.
 # 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst], хранение 30 дней.
 # 26.49.7 (03.12.2026) — проверка моделей также для Confaster (5099).
-# 26.49.8 (03.12.2026) — запись лога с FileShare.Read: файл читается во время работы.
+# 26.49.8 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.

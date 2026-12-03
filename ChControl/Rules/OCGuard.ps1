@@ -22,11 +22,16 @@ function Write-Log {
     param([string]$Text)
     $line = "{0} [guard_{1}] {2}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Port, $Text
     for ($i = 0; $i -lt 3; $i++) {
+        $fs = $null
         try {
-            [IO.File]::AppendAllText($logFile, $line + "`r`n", (New-Object Text.UTF8Encoding($false)))
+            $fs = [IO.File]::Open($logFile, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
+            $sw = New-Object IO.StreamWriter($fs, (New-Object Text.UTF8Encoding($false)))
+            $sw.WriteLine($line)
+            $sw.Dispose()
             break
         }
         catch { Start-Sleep -Milliseconds 50 }
+        finally { if ($fs) { $fs.Dispose() } }
     }
     if (-not $script:LogCleaned) {
         $script:LogCleaned = $true
@@ -220,5 +225,5 @@ while ($listener.IsListening) {
 # 26.49.2 (03.12.2026) — привратник слушает 4097/4098/4099 и проксирует на 127.0.0.1:5097/5098/5099.
 # 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [guard_<порт>].
 # 26.49.4 (03.12.2026) — PID-файл guard_<порт>.pid для остановки прежнего привратника.
-# 26.49.5 (03.12.2026) — запись лога с FileShare.Read: файл читается во время работы.
+# 26.49.5 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 

@@ -15,11 +15,16 @@ function Write-Log {
     param([string]$Text)
     $line = "{0} [watch] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
     for ($i = 0; $i -lt 3; $i++) {
+        $fs = $null
         try {
-            [IO.File]::AppendAllText($logFile, $line + "`r`n", (New-Object Text.UTF8Encoding($false)))
+            $fs = [IO.File]::Open($logFile, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
+            $sw = New-Object IO.StreamWriter($fs, (New-Object Text.UTF8Encoding($false)))
+            $sw.WriteLine($line)
+            $sw.Dispose()
             break
         }
         catch { Start-Sleep -Milliseconds 50 }
+        finally { if ($fs) { $fs.Dispose() } }
     }
     if (-not $script:LogCleaned) {
         $script:LogCleaned = $true
@@ -49,4 +54,4 @@ while ($true) {
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — логи в ChControl\Logs, restart.request в корне ChControl.
 # 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [watch].
-# 26.49.4 (03.12.2026) — запись лога с FileShare.Read: файл читается во время работы.
+# 26.49.4 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
