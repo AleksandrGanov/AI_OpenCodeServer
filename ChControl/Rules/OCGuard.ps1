@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.5 от 03.12.2026
+﻿# Версия файла: 26.49.6 от 03.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -56,6 +56,27 @@ function Get-Rules {
         }
     }
     return $list
+}
+
+# Test-Storage: проверяет, что все пути в тексте входят в разрешённые пространства.
+# Разрешены диски C:, G:, H:, I: и UNC \\server\1CLinkFiles; остальное — нарушение.
+$script:AllowedDrives = @("C", "G", "H", "I")
+$script:AllowedUnc = @("\\server\1CLinkFiles")
+function Test-Storage {
+    param([string]$Text)
+    if (-not $Text) { return $true }
+    foreach ($m in [regex]::Matches($Text, '(?i)\\\\[A-Za-z0-9_.\-]+\\[^\s''"<>|]*')) {
+        $p = $m.Value
+        $ok = $false
+        foreach ($a in $script:AllowedUnc) {
+            if ($p.StartsWith($a, [System.StringComparison]::OrdinalIgnoreCase)) { $ok = $true; break }
+        }
+        if (-not $ok) { return $false }
+    }
+    foreach ($m in [regex]::Matches($Text, '(?i)\b([A-Z]):\\[^\s''"<>|]*')) {
+        if ($script:AllowedDrives -notcontains $m.Groups[1].Value.ToUpper()) { return $false }
+    }
+    return $true
 }
 
 # Test-Violation: сверяет текст промпта с правилами; возвращает название нарушенного правила.
@@ -157,6 +178,12 @@ while ($listener.IsListening) {
                 $text = [string]$json.text
             } catch { }
             $rules = Get-Rules
+            if (-not (Test-Storage -Text $text)) {
+                Write-Log ("отклонено: вне разрешённых папок; текст: " + $text)
+                $msg = "запрос выходит за рамки допустимых пространств хранения, не может быть обработан"
+                Send-Json $resp 403 (@{ data = $null; error = $msg } | ConvertTo-Json -Compress)
+                continue
+            }
             $violation = Test-Violation -Text $text -Rules $rules
             if ($violation) {
                 Write-Log ("отклонено: " + $violation + "; текст: " + $text)
@@ -225,5 +252,6 @@ while ($listener.IsListening) {
 # 26.49.2 (03.12.2026) — привратник слушает 4097/4098/4099 и проксирует на 127.0.0.1:5097/5098/5099.
 # 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [guard_<порт>].
 # 26.49.4 (03.12.2026) — PID-файл guard_<порт>.pid для остановки прежнего привратника.
-# 26.49.5 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
+# 26.49.5 (03.12.2026) - запись лога с FileShare.ReadWrite: файл читается во время работы.
+# 26.49.6 (03.12.2026) - разрешённые пространства: C:, G:, H:, I:, \\server\1CLinkFiles; остальное отклоняется.
 
