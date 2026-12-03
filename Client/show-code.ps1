@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.3 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: show-code.ps1
 # Подсветка кода в ответах консоли: C#, Python, JavaScript, 1С, HTML, XML.
 
@@ -92,7 +92,7 @@ function Show-Answer {
         if ($inCode -and $ln -match '^\s*```\s*$') {
             $width = 0
             foreach ($cl in $code) { if ($cl.Length -gt $width) { $width = $cl.Length } }
-            foreach ($cl in $code) { Show-CodeLine -Line $cl -Lang $lang -Base $Base -Width $width }
+            foreach ($cl in $code) { Show-CodeLine -Line $cl -Lang $lang -Base ([ConsoleColor]::Gray) -Width $width }
             $inCode = $false
             continue
         }
@@ -102,7 +102,7 @@ function Show-Answer {
     if ($inCode -and $code.Count -gt 0) {
         $width = 0
         foreach ($cl in $code) { if ($cl.Length -gt $width) { $width = $cl.Length } }
-        foreach ($cl in $code) { Show-CodeLine -Line $cl -Lang $lang -Base $Base -Width $width }
+        foreach ($cl in $code) { Show-CodeLine -Line $cl -Lang $lang -Base ([ConsoleColor]::Gray) -Width $width }
     }
 }
 
@@ -115,3 +115,4 @@ function Show-Answer {
 # 26.49.1 (03.12.2026) — первая версия: подсветка шести языков.
 # 26.49.2 (03.12.2026) — фон блоков кода светлее (палитра Gray), восстанавливается после строки.
 # 26.49.3 (03.12.2026) — блок кода заливается прямоугольником по самой широкой строке.
+# 26.49.4 (03.12.2026) — код выводится серым, цвет ответа 226,239,16 только для текста.
