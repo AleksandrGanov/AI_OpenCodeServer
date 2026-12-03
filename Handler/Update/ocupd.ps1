@@ -4,7 +4,7 @@
 param([string]$Message = "")
 
 $ErrorActionPreference = "Continue"
-$root = "C:\OpenCode\ChControl"
+$root = "C:\OpenCode\Handler"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path $root "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -98,7 +98,7 @@ Write-Host "ocupd: готово"
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — база путей при запуске через scriptblock.
-# 26.49.3 (03.12.2026) — логи в ChControl\Logs, копирование notify.ps1 и файлов правил.
+# 26.49.3 (03.12.2026) — логи в Handler\Logs, копирование notify.ps1 и файлов правил.
 # 26.49.4 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocupd].
 # 26.49.5 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.6 (03.12.2026) — копирование console-defaults.ps1 на сервер.

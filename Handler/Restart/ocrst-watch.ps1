@@ -2,7 +2,7 @@
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
-$root = "C:\OpenCode\ChControl"
+$root = "C:\OpenCode\Handler"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path $root "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -52,6 +52,6 @@ while ($true) {
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
-# 26.49.2 (03.12.2026) — логи в ChControl\Logs, restart.request в корне ChControl.
+# 26.49.2 (03.12.2026) — логи в Handler\Logs, restart.request в корне ChControl.
 # 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [watch].
 # 26.49.4 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.

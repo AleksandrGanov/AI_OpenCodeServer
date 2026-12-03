@@ -5,8 +5,8 @@
 param(
     [int]$Port = 4099,
     [string]$ListenHost = "+",
-    [string]$ConfigPath = "C:\OpenCode\ChControl\Shim\Shim.json",
-    [string]$LogDir = "C:\OpenCode\ChControl\Logs",
+    [string]$ConfigPath = "C:\OpenCode\Handler\Shim\Shim.json",
+    [string]$LogDir = "C:\OpenCode\Handler\Logs",
     [string]$PasswordFile = "C:\OpenCode\Users\Confaster\password.txt"
 )
 

@@ -1,4 +1,4 @@
-# Секреты и локальные данные — в репозиторий не попадают
+﻿# Секреты и локальные данные — в репозиторий не попадают
 user-srv/password.txt
 user-srv/auth-utf8.json
 **/password.txt
@@ -20,8 +20,9 @@ user-srv/auth-utf8.json
 
 # Логи
 *.log
-ChControl/restart.request
+Handler/restart.request
 desktop.ini
-ChControl/Rules/guard_*.pid
-ChControl/Rules/ConsoleRules.md
-ChControl/Shim/Shim.json
+Handler/Rules/guard_*.pid
+Handler/Rules/ConsoleRules.md
+Handler/Shim/Shim.json
+

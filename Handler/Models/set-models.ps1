@@ -1,4 +1,4 @@
-# Версия файла: 26.49.4 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: set-models.ps1
 # Формирует серверный allowlist моделей для экземпляра OpenCode:
 # пишет config\opencode.json (полный конфиг провайдера + model + disabled) и перезапускает экземпляр.
@@ -56,7 +56,7 @@ Write-Host "записано: $configPath"
 Write-Host ("разрешено: " + ($Allow -join ", "))
 
 if (-not $NoRestart) {
-    & "C:\OpenCode\ChControl\opencode-control.ps1" -Action restart -Profile $Profile
+    & "C:\OpenCode\Handler\opencode-control.ps1" -Action restart -Profile $Profile
 }
 
 # Краткое описание функционала файла:

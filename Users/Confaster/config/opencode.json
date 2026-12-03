@@ -1,4 +1,4 @@
-{
+﻿{
     "$schema":  "https://opencode.ai/config.json",
     "enabled_providers":  [
                               "opencode-go"
@@ -117,6 +117,6 @@
                        "websearch":  "allow"
                    },
     "instructions":  [
-                         "C:\\OpenCode\\ChControl\\ОCGuard\\ConsoleRules.md"
+                         "C:\\OpenCode\\Handler\\ОCGuard\\ConsoleRules.md"
                      ]
 }
