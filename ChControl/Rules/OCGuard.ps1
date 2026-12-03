@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.10 от 03.12.2026
+﻿# Версия файла: 26.49.11 от 03.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -139,7 +139,7 @@ function Test-Storage {
 function Test-Violation {
     param([string]$Text, $Rules)
     if (-not $Text) { return $null }
-    if ($Text -like "Базовые правила. Обязательны*") { return $null }
+    if ($Text -like "Базовые правила (AGENTS.md)*") { return $null }
     foreach ($rule in $Rules) {
         foreach ($pattern in $rule.Patterns) {
             try {
@@ -261,12 +261,13 @@ while ($listener.IsListening) {
                 $text = [string]$json.text
             } catch { }
             $rules = Get-Rules
-            if (Test-ProjectQuestion -Text $text) {
+            $isRules = $text -like "Базовые правила (AGENTS.md)*"
+            if (-not $isRules -and (Test-ProjectQuestion -Text $text)) {
                 Write-Log ("отклонено: вопрос о проектах; текст: " + $text)
                 Send-Json $resp 403 (@{ data = $null; error = "я работаю только в рамках 1CLink" } | ConvertTo-Json -Compress)
                 continue
             }
-            if (-not (Test-Storage -Text $text)) {
+            if (-not $isRules -and -not (Test-Storage -Text $text)) {
                 Write-Log ("отклонено: вне разрешённых папок; текст: " + $text)
                 $msg = "запрос выходит за рамки допустимых пространств хранения, не может быть обработан"
                 Send-Json $resp 403 (@{ data = $null; error = $msg } | ConvertTo-Json -Compress)
@@ -346,4 +347,5 @@ while ($listener.IsListening) {
 # 26.49.8 (03.12.2026) - запрет вопросов о списке проектов: ответ «я работаю только в рамках 1CLink».
 # 26.49.9 (03.12.2026) - /guard/rules добавляет файлы, на которые ссылается AGENTS.md (BaseRules.md).
 # 26.49.10 (03.12.2026) - GET /guard/rules/hash для проверки изменений правил.
+# 26.49.11 (03.12.2026) - текст правил (Базовые правила (AGENTS.md)) не проверяется правилами.
 
