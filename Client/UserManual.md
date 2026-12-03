@@ -87,7 +87,7 @@
 Готовый помощник:
 
 ```powershell
-powershell -File C:\OpenCode\Handler\set-models.ps1 -Profile Ganov `
+powershell -File C:\OpenCode\Handlers\set-models.ps1 -Profile Ganov `
   -Allow "opencode-go/deepseek-v4.1-flash","opencode-go/glm-5.3" `
   -Default "opencode-go/deepseek-v4.1-flash"
 ```
@@ -98,7 +98,7 @@ powershell -File C:\OpenCode\Handler\set-models.ps1 -Profile Ganov `
 ## Базовые правила
 
 Правила консоль получает с машины, где работает сервер OpenCode: привратник читает путь
-из `C:\OpenCode\Handler\Rules\AGENTS.json` (по умолчанию `C:\Users\gaa80\.config\opencode`)
+из `C:\OpenCode\Handlers\Rules\AGENTS.json` (по умолчанию `C:\Users\gaa80\.config\opencode`)
 и отдаёт консоли файл `AGENTS.md`. На сервере 1С правила не хранятся, пользователь их
 не видит и не может изменить. Изменения в `AGENTS.md`/`BaseRules.md` на машине сервера
 передаются сервером OpenCode как инструкции сессии (instructions). Перед каждым ответом консоль запрашивает у сервера хэш правил: если он не изменился — ничего не происходит; если изменился — печатается «Обновление правил», тикают секунды и правила перечитываются.

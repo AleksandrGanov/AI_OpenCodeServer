@@ -10,7 +10,7 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\OpenCode\Handler\Restart\ocrst-watch.cmd`""
+$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\OpenCode\Handlers\Restart\ocrst-watch.cmd`""
 $trigger = New-ScheduledTaskTrigger -AtStartup
 $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
@@ -35,5 +35,5 @@ Write-Host "OpenCodeRestartWatcher создан и запущен. ocrst раб�
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
-# 26.49.2 (03.12.2026) — действие задачи указывает на Handler\Restart\ocrst-watch.cmd.
+# 26.49.2 (03.12.2026) — действие задачи указывает на Handlers\Restart\ocrst-watch.cmd.
 # 26.49.3 (03.12.2026) — установщик не останавливает сам себя (фильтр по ocrst-watch.ps1/cmd).

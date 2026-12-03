@@ -14,11 +14,11 @@
 | `Users/` | папки экземпляров: `Ganov`, `1cUser`, `Confaster` |
 | `Users/<профиль>/start.ps1` | запуск экземпляра (пароль читается из `password.txt`) |
 | `Users/Confaster/AGENTS.md` | инструкции для агента Confaster |
-| `Handler/opencode-control.ps1` | утилита контроля: status/start/stop/restart/install/migrate |
-| `Handler/Restart/` | ocrst, ocupd, установщики задач |
-| `Handler/ОCGuard/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
-| `Handler/Models/` | `set-models.ps1` |
-| `Handler/Logs/` | логи ocrst, ocupd, привратника |
+| `Handlers/opencode-control.ps1` | утилита контроля: status/start/stop/restart/install/migrate |
+| `Handlers/Restart/` | ocrst, ocupd, установщики задач |
+| `Handlers/ОCGuard/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
+| `Handlers/Models/` | `set-models.ps1` |
+| `Handlers/Logs/` | логи ocrst, ocupd, привратника |
 | `Client/opencode-console.ps1` | консольный клиент для Server 2012 R2 |
 | `.gitignore` | исключения: секреты, база сессий, логи, тестовые файлы |
 
@@ -62,8 +62,8 @@ curl.exe -s -u "opencode:<пароль>" "http://192.168.1.69:4098/api/info"
 ## Утилита контроля
 
 ```powershell
-powershell -File C:\OpenCode\Handler\opencode-control.ps1 -Action status
-powershell -File C:\OpenCode\Handler\opencode-control.ps1 -Action restart -Profile Ganov
+powershell -File C:\OpenCode\Handlers\opencode-control.ps1 -Action status
+powershell -File C:\OpenCode\Handlers\opencode-control.ps1 -Action restart -Profile Ganov
 ```
 
 Действия: `status`, `start`, `stop`, `restart`, `install` (создать задачи), `migrate`.
@@ -71,15 +71,15 @@ powershell -File C:\OpenCode\Handler\opencode-control.ps1 -Action restart -Profi
 
 ## ocrst
 
-`C:\OpenCode\Handler\Restart\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
+`C:\OpenCode\Handlers\Restart\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
 серверов OpenCode: останавливает задачи, убивает все `opencode-cli` кроме GUI-службы,
 запускает 5097/5098/5099 и проверяет число моделей. Запускается с UAC.
-Лог: `C:\OpenCode\Handler\Logs\yyyyMMdd.log` (строки `[ocrst]`).
+Лог: `C:\OpenCode\Handlers\Logs\yyyyMMdd.log` (строки `[ocrst]`).
 
 Чтобы `ocrst` не требовал UAC, один раз от администратора:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\Handler\Restart\install-ocrst-watcher.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\Handlers\Restart\install-ocrst-watcher.ps1
 ```
 
 Создаётся задача `OpenCodeRestartWatcher` от SYSTEM при старте машины. Наблюдатель проверяет
@@ -87,27 +87,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\Handler\Restart\
 
 ## ocupd — конвейер обновления
 
-`C:\OpenCode\Handler\Restart\ocupd.cmd` — одна команда на весь цикл:
+`C:\OpenCode\Handlers\Restart\ocupd.cmd` — одна команда на весь цикл:
 
 1. `git add/commit/push` в `C:\OpenCode` (AI_OpenCodeServer);
 2. копирование `Client` в `\\server\1CLink\CLI`;
 3. `git add/commit/push` в `\\server\1CLink` (AI_1CLinkServer);
 4. `ocrst` — перезапуск серверов и проверка моделей.
 
-Лог: `C:\OpenCode\Handler\Logs\yyyyMMdd.log` (строки `[ocupd]`).
+Лог: `C:\OpenCode\Handlers\Logs\yyyyMMdd.log` (строки `[ocupd]`).
 
 ## Привратник OCGguard
 
-`Handler/ОCGuard/OCGuard.ps1` слушает публичные порты 4097/4098/4099 и проксирует запросы
+`Handlers/ОCGuard/OCGuard.ps1` слушает публичные порты 4097/4098/4099 и проксирует запросы
 в OpenCode на `127.0.0.1:5097/5098/5099`. На каждый запрос перечитывает
-`Handler/ОCGuard/OCServerRules.md`; если промпт просит запись на диски, изменяющую команду
+`Handlers/ОCGuard/OCServerRules.md`; если промпт просит запись на диски, изменяющую команду
 или обход правил — возвращает `[server] нарушение правила «...», запрос отклонен`.
 Дополнительно в конфигах экземпляров запрещены инструменты записи и shell.
 
 Установка задачи (один раз, от администратора):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\Handler\ОCGuard\install-ocguard-task.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\OpenCode\Handlers\ОCGuard\install-ocguard-task.ps1
 ```
 
 Конвейер из консоли: команда `/pipeline` → `POST /guard/pipeline` → `ocupd` на сервере.
@@ -148,7 +148,7 @@ powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser
 Все пользователи пишут в один дневной файл: `H:\1CLink\CLI\Logs\yyyyMMdd_log.txt`.
 Хранятся 30 дней, более старые удаляются автоматически.
 
-Служебные утилиты сервера пишут в общий лог `C:\OpenCode\Handler\Logs\yyyyMMdd.log`
+Служебные утилиты сервера пишут в общий лог `C:\OpenCode\Handlers\Logs\yyyyMMdd.log`
 с метками источника: `[ocrst]`, `[watch]`, `[ocupd]`, `[guard_4097]`, `[guard_4098]`,
 `[guard_4099]`. Хранение — 30 дней.
 Пишутся: старт, профиль, сервер, код (источник, без значения), сессия, первые 200 символов

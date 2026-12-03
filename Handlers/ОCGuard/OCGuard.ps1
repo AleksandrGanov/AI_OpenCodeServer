@@ -6,9 +6,9 @@ param(
     [int]$BackendPort = 5097,
     [string]$ListenHost = "192.168.1.69",
     [string]$BackendHost = "127.0.0.1",
-    [string]$RulesPath = "C:\OpenCode\Handler\ОCGuard\OCServerRules.md",
-    [string]$LogDir = "C:\OpenCode\Handler\Logs",
-    [string]$Pipeline = "C:\OpenCode\Handler\Restart\ocupd.cmd"
+    [string]$RulesPath = "C:\OpenCode\Handlers\ОCGuard\OCServerRules.md",
+    [string]$LogDir = "C:\OpenCode\Handlers\Logs",
+    [string]$Pipeline = "C:\OpenCode\Handlers\Restart\ocupd.cmd"
 )
 
 $ErrorActionPreference = "Continue"

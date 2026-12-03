@@ -20,10 +20,11 @@ user-srv/auth-utf8.json
 
 # Логи
 *.log
-Handler/restart.request
+Handlers/restart.request
 desktop.ini
-Handler/ОCGuard/guard_*.pid
-Handler/ОCGuard/ConsoleRules.md
-Handler/Shim/Shim.json
+Handlers/ОCGuard/guard_*.pid
+Handlers/ОCGuard/ConsoleRules.md
+Handlers/Shim/Shim.json
+
 
 

@@ -4,7 +4,7 @@
 param([switch]$NoElevate)
 
 $ErrorActionPreference = "Continue"
-$root = "C:\OpenCode\Handler"
+$root = "C:\OpenCode\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path $root "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -115,7 +115,7 @@ Start-Sleep -Seconds 2
 # 26.49.2 (03.12.2026) — работа через scriptblock: путь базы, если PSScriptRoot пуст.
 # 26.49.3 (03.12.2026) — файл переименован в ocrst-run.ps1, чтобы ocrst разрешался в ocrst.cmd.
 # 26.49.4 (03.12.2026) — проверка моделей с повторами, ожидание загрузки серверов.
-# 26.49.5 (03.12.2026) — логи в Handler\Logs; проверка моделей на внутренних портах 5097/5098.
+# 26.49.5 (03.12.2026) — логи в Handlers\Logs; проверка моделей на внутренних портах 5097/5098.
 # 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst], хранение 30 дней.
 # 26.49.7 (03.12.2026) — проверка моделей также для Confaster (5099).
 # 26.49.8 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.

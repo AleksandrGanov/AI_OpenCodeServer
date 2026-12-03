@@ -56,7 +56,7 @@ Write-Host "записано: $configPath"
 Write-Host ("разрешено: " + ($Allow -join ", "))
 
 if (-not $NoRestart) {
-    & "C:\OpenCode\Handler\opencode-control.ps1" -Action restart -Profile $Profile
+    & "C:\OpenCode\Handlers\opencode-control.ps1" -Action restart -Profile $Profile
 }
 
 # Краткое описание функционала файла:

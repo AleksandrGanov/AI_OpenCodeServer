@@ -1,0 +1,119 @@
+﻿# Версия файла: 26.49.6 от 04.12.2026
+# Название файла: ocrst-watch.ps1
+# Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
+$ErrorActionPreference = "Continue"
+$root = "C:\OpenCode\Handlers"
+$base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
+$logDir = Join-Path $root "Logs"
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$script:LogCleaned = $false
+
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [watch];
+# файлы старше 30 дней удаляются при первой записи.
+function Write-Log {
+    param([string]$Text)
+    $line = "{0} [Watch] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
+    for ($i = 0; $i -lt 3; $i++) {
+        $fs = $null
+        try {
+            $fs = [IO.File]::Open($logFile, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
+            $sw = New-Object IO.StreamWriter($fs, (New-Object Text.UTF8Encoding($false)))
+            $sw.WriteLine($line)
+            $sw.Dispose()
+            break
+        }
+        catch { Start-Sleep -Milliseconds 50 }
+        finally { if ($fs) { $fs.Dispose() } }
+    }
+    if (-not $script:LogCleaned) {
+        $script:LogCleaned = $true
+        Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# Get-AppBinary: находит самый новый бинарник opencode-cli в папке приложения.
+function Get-AppBinary {
+    $cliRoot = "C:\Users\gaa80\AppData\Roaming\ai.opencode.desktop\cli"
+    if (-not (Test-Path $cliRoot)) { $cliRoot = Join-Path $env:APPDATA "ai.opencode.desktop\cli" }
+    if (-not (Test-Path $cliRoot)) { return $null }
+    $best = $null
+    $bestVer = $null
+    foreach ($d in Get-ChildItem $cliRoot -Directory -ErrorAction SilentlyContinue) {
+        if ($d.Name -notmatch '^(\d+\.\d+\.\d+)') { continue }
+        $v = $null
+        try { $v = [version]$Matches[1] } catch { continue }
+        $exe = Join-Path $d.FullName "opencode-cli.exe"
+        if (-not (Test-Path $exe)) { continue }
+        if (-not $bestVer -or $v -gt $bestVer) { $bestVer = $v; $best = [pscustomobject]@{ Version = $v; Dir = $d.FullName; Exe = $exe } }
+    }
+    return $best
+}
+
+# Update-StartScripts: обновляет путь к opencode-cli.exe в start.ps1 всех профилей.
+function Update-StartScripts {
+    param([string]$ExePath)
+    $leaf = Split-Path (Split-Path $ExePath -Parent) -Leaf
+    $changed = 0
+    foreach ($f in @(Get-ChildItem "C:\OpenCode\Users\*\start.ps1" -ErrorAction SilentlyContinue)) {
+        $t = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
+        $new = [regex]::Replace($t, 'cli\\[^\\]+\\opencode-cli\.exe', ('cli\' + $leaf + '\opencode-cli.exe'))
+        if ($new -ne $t) {
+            [IO.File]::WriteAllText($f.FullName, $new, (New-Object Text.UTF8Encoding($true)))
+            Write-Log ("путь обновлён: " + $f.FullName)
+            $changed++
+        }
+    }
+    return $changed
+}
+
+# Test-AppVersion: при повышении версии приложения обновляет пути start.ps1 и перезапускает серверы.
+function Test-AppVersion {
+    $app = Get-AppBinary
+    if (-not $app) { return }
+    $stateFile = Join-Path $root "AppVersion.txt"
+    $prev = ""
+    if (Test-Path $stateFile) { $prev = (Get-Content $stateFile -Raw).Trim() }
+    $cur = $app.Version.ToString()
+    $changed = Update-StartScripts -ExePath $app.Exe
+    if ($changed -gt 0 -or ($prev -and ([version]$cur -gt [version]$prev))) {
+        Write-Log ("обновление приложения: " + $(if ($prev) { $prev } else { "нет" }) + " -> " + $cur + "; файлов: " + $changed)
+        [IO.File]::WriteAllText($stateFile, $cur, (New-Object Text.UTF8Encoding($false)))
+        Write-Log "перезапуск серверов после обновления"
+        Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$root\Restart\ocrst-run.cmd`"" -WindowStyle Hidden -Wait
+        Write-Log "перезапуск завершён"
+    }
+    elseif ($prev -ne $cur) {
+        [IO.File]::WriteAllText($stateFile, $cur, (New-Object Text.UTF8Encoding($false)))
+        Write-Log ("версия приложения: " + $cur)
+    }
+}
+$request = Join-Path $root "restart.request"
+Test-AppVersion
+$lastCheck = Get-Date
+Write-Log "watcher start"
+while ($true) {
+    if (((Get-Date) - $lastCheck).TotalSeconds -ge 300) {
+        Test-AppVersion
+        $lastCheck = Get-Date
+    }
+    if (Test-Path $request) {
+        Remove-Item $request -Force -ErrorAction SilentlyContinue
+        Write-Log "restart request"
+        Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$base\ocrst-run.cmd`"" -WindowStyle Hidden -Wait
+        Write-Log "restart done"
+    }
+    Start-Sleep -Seconds 2
+}
+
+# Краткое описание функционала файла:
+# Наблюдатель для ocrst: раз в 2 секунды проверяет restart.request и запускает
+# ocrst-run.cmd от SYSTEM. Работает как задача OpenCodeRestartWatcher.
+#
+# Лог изменений:
+# 26.49.1 (03.12.2026) — первая версия.
+# 26.49.2 (03.12.2026) — логи в Handlers\Logs, restart.request в корне ChControl.
+# 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [watch].
+# 26.49.4 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
