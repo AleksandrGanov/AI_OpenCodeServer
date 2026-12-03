@@ -1,0 +1,97 @@
+﻿# Версия файла: 26.49.1 от 03.12.2026
+# Название файла: show-code.ps1
+# Подсветка кода в ответах консоли: C#, Python, JavaScript, 1С, HTML, XML.
+
+# Write-Colored: выводит фрагмент текста заданным цветом.
+function Write-Colored {
+    param([string]$Text, [ConsoleColor]$Color = [ConsoleColor]::Gray)
+    if (-not $Text) { return }
+    $old = [Console]::ForegroundColor
+    try { [Console]::ForegroundColor = $Color; [Console]::Write($Text) }
+    finally { [Console]::ForegroundColor = $old }
+}
+
+# Ключевые слова языков для подсветки.
+$script:CodeKeywords = @{
+    'c#' = 'abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while var async await record'
+    'py' = 'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield self print'
+    'js' = 'break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof let new null return super switch this throw true try typeof undefined var void while with yield async await false'
+    '1c' = 'Если Тогда Иначе КонецЕсли Для Каждого Из По Цикл Пока КонецЦикла Процедура КонецПроцедуры Функция КонецФункции Возврат Перем Новый И Или Не Истина Ложь Попытка Исключение КонецПопытки Прервать Продолжить Выполнить'
+}
+
+# Resolve-CodeLang: приводит название языка из ``` к внутреннему коду.
+function Resolve-CodeLang {
+    param([string]$Lang)
+    switch -Regex ($Lang.Trim().ToLower()) {
+        '^(c#|cs|csharp)$' { return 'c#' }
+        '^(py|python)$' { return 'py' }
+        '^(js|javascript|node)$' { return 'js' }
+        '^(1c|1с|bsl)$' { return '1c' }
+        '^(html|htm)$' { return 'html' }
+        '^xml$' { return 'xml' }
+        default { return 'text' }
+    }
+}
+
+# Get-CodePattern: возвращает регулярное выражение токенов для языка.
+function Get-CodePattern {
+    param([string]$Lang)
+    $kw = (($script:CodeKeywords[$Lang] -split ' ') -join '|')
+    $str = '(?<str>"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27)'
+    switch ($Lang) {
+        'c#' { return '(?<comment>//.*$)|' + $str + '|(?<num>\b\d+(?:\.\d+)?\b)|(?<kw>(?i:\b(?:' + $kw + ')\b))' }
+        'py' { return '(?<comment>#.*$)|' + $str + '|(?<num>\b\d+(?:\.\d+)?\b)|(?<kw>(?i:\b(?:' + $kw + ')\b))' }
+        'js' { return '(?<comment>//.*$)|' + $str + '|(?<num>\b\d+(?:\.\d+)?\b)|(?<kw>(?i:\b(?:' + $kw + ')\b))' }
+        '1c' { return '(?<comment>//.*$)|(?<str>"[^"]*")|(?<num>\b\d+(?:\.\d+)?\b)|(?<kw>(?i:\b(?:' + $kw + ')\b))' }
+        'html' { return '(?<comment><!--.*?-->)|(?<str>"[^"]*"|\x27[^\x27]*\x27)|(?<tag></?[A-Za-z0-9:_-]+)|(?<attr>\b[A-Za-z0-9:_-]+(?=\s*=))' }
+        'xml' { return '(?<comment><!--.*?-->)|(?<str>"[^"]*"|\x27[^\x27]*\x27)|(?<tag></?[A-Za-z0-9:_-]+)|(?<attr>\b[A-Za-z0-9:_-]+(?=\s*=))' }
+        default { return $null }
+    }
+}
+
+# Show-CodeLine: выводит строку кода с подсветкой токенов.
+function Show-CodeLine {
+    param([string]$Line, [string]$Lang, [ConsoleColor]$Base = [ConsoleColor]::Gray)
+    $pattern = Get-CodePattern $Lang
+    if (-not $pattern) { Write-Colored $Line $Base; [Console]::WriteLine(); return }
+    $colors = @{ comment = 'DarkGreen'; str = 'Yellow'; num = 'Magenta'; kw = 'Cyan'; tag = 'Cyan'; attr = 'Gray' }
+    $pos = 0
+    foreach ($m in [regex]::Matches($Line, $pattern)) {
+        if ($m.Index -gt $pos) { Write-Colored $Line.Substring($pos, $m.Index - $pos) $Base }
+        $kind = 'kw'
+        foreach ($g in @('comment', 'str', 'num', 'kw', 'tag', 'attr')) {
+            if ($m.Groups[$g].Success) { $kind = $g; break }
+        }
+        Write-Colored $m.Value $colors[$kind]
+        $pos = $m.Index + $m.Length
+    }
+    if ($pos -lt $Line.Length) { Write-Colored $Line.Substring($pos) $Base }
+    [Console]::WriteLine()
+}
+
+# Show-Answer: печатает ответ модели, подсвечивая блоки кода в ```.
+function Show-Answer {
+    param([string]$Text, [ConsoleColor]$Base = [ConsoleColor]::Gray)
+    if (-not $Text) { return }
+    $lines = $Text -split "`r?`n"
+    $inCode = $false
+    $lang = 'text'
+    foreach ($ln in $lines) {
+        if (-not $inCode -and $ln -match '^\s*```\s*([A-Za-z#+0-9Сс._-]*)') {
+            $inCode = $true
+            $lang = Resolve-CodeLang $Matches[1]
+            continue
+        }
+        if ($inCode -and $ln -match '^\s*```\s*$') { $inCode = $false; continue }
+        if ($inCode) { Show-CodeLine -Line $ln -Lang $lang -Base $Base }
+        else { Write-Colored $ln $Base; [Console]::WriteLine() }
+    }
+}
+
+# Краткое описание функционала файла:
+# Подсвечивает блоки кода в ответах консоли для C#, Python, JavaScript, 1С, HTML, XML:
+# ключевые слова, строки, числа, комментарии, теги и атрибуты. Текст вне блоков
+# выводится базовым цветом ответа.
+#
+# Лог изменений:
+# 26.49.1 (03.12.2026) — первая версия: подсветка шести языков.
