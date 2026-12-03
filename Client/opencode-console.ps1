@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.39 от 03.12.2026
+﻿# Версия файла: 26.49.40 от 03.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$consoleVersion = "26.49.39"
+$consoleVersion = "26.49.40"
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -498,7 +498,8 @@ $script:menuItems = @(
     @{ N = 8;  Cmd = "/interrupt"; Text = "/interrupt  прервать текущий ответ" },
     @{ N = 9;  Cmd = "/pipeline";  Text = "/pipeline   запустить конвейер обновлений" },
     @{ N = 10; Cmd = "/exit";      Text = "/exit       выход" },
-    @{ N = 11; Cmd = "/exm";       Text = "/exm        выход из меню" }
+    @{ N = 11; Cmd = "/exm";       Text = "/exm        выход из меню" },
+    @{ N = 12; Cmd = "/clear";     Text = "/clear      очистить экран" }
 )
 $script:menuMode = $false
 
@@ -517,9 +518,6 @@ function Show-Help {
     foreach ($item in $script:menuItems) {
         Write-Host ("  {0,2}. {1}" -f $item.N, $item.Text)
     }
-    Write-Host "Прямая смена модели: /model provider/model"
-    Write-Host "Буфер: /paste — вставка; /copy — копирование ответа."
-        Write-Host "/clear — очистить экран."
 }
 
 # История команд и построчный ввод с ↑/↓ (без PSReadLine).
@@ -783,3 +781,4 @@ finally {
 # 26.49.37 (03.12.2026) — номера пунктов работают только после /menu; иначе число уходит модели.
 # 26.49.38 (03.12.2026) — режим меню: /menu вход, «режим меню» тёмно-красным, /exm выход; подсказка входа.
 # 26.49.39 (03.12.2026) — перед каждым ответом сверка хэша правил; перечитывание только при изменении.
+# 26.49.40 (03.12.2026) — /clear добавлен в список; подсказки под списком убраны.
