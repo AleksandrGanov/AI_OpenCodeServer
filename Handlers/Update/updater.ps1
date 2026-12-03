@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.11 от 04.12.2026
+﻿# Версия файла: 26.49.12 от 04.12.2026
 # Название файла: updater.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
@@ -6,7 +6,7 @@ param([string]$Message = "")
 $ErrorActionPreference = "Continue"
 $root = "C:\AI_Work\OpenCode\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
-$logDir = Join-Path $root "Logs"
+$logDir = Join-Path (Split-Path $root) "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
 $script:LogCleaned = $false
@@ -108,3 +108,4 @@ Write-Host "ocupd: готово"
 # 26.49.9 (03.12.2026) — UserManual.md не копируется на сервер 1С.
 # 26.49.10 (03.12.2026) — копирование show-code.ps1.
 # 26.49.11 (04.12.2026) — файл переименован в updater.ps1; ocupd.cmd вызывает updater.ps1; исправлен перенос строки перед if (Test-Path $ocrst).
+# 26.49.12 (04.12.2026) - логи перенесены в C:\AI_Work\OpenCode\Logs.

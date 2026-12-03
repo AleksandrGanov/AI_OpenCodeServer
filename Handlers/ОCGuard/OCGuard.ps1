@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.14 от 04.12.2026
+﻿# Версия файла: 26.49.15 от 04.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -7,7 +7,7 @@ param(
     [string]$ListenHost = "192.168.1.69",
     [string]$BackendHost = "127.0.0.1",
     [string]$RulesPath = "C:\AI_Work\OpenCode\Handlers\ОCGuard\OCServerRules.md",
-    [string]$LogDir = "C:\AI_Work\OpenCode\Handlers\Logs",
+    [string]$LogDir = "C:\AI_Work\OpenCode\Logs",
     [string]$Pipeline = "C:\AI_Work\OpenCode\Handlers\Update\ocupd.cmd"
 )
 
@@ -363,3 +363,4 @@ while ($listener.IsListening) {
 # 26.49.12 (03.12.2026) - п.1 правил заменяется на 1CLink/\\server\1CLinkFiles; файл ConsoleRules.md для instructions.
 # 26.49.13 (03.12.2026) - ConsoleRules без AGENTS.md: только BaseRules.md + указание не читать файлы.
 # 26.49.14 (04.12.2026) — путь конвейера обновления исправлен на Handlers\Update\ocupd.cmd.
+# 26.49.15 (04.12.2026) - логи перенесены в C:\AI_Work\OpenCode\Logs.

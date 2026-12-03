@@ -1,4 +1,4 @@
-﻿<!-- Версия файла: 26.49.18 от 04.12.2026 -->
+﻿<!-- Версия файла: 26.49.19 от 04.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -19,7 +19,7 @@
 | `Handlers/Update/` | `ocupd` — конвейер обновления (`ocupd.cmd` → `updater.ps1`) |
 | `Handlers/ОCGuard/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
 | `Handlers/Models/` | `set-models.ps1` |
-| `Handlers/Logs/` | логи ocrst, ocupd, привратника |
+| `Logs/` | логи ocrst, ocupd, привратника |
 | `Client/opencode-console.ps1` | консольный клиент для Server 2012 R2 |
 | `.gitignore` | исключения: секреты, база сессий, логи, тестовые файлы |
 
@@ -75,7 +75,7 @@ powershell -File C:\AI_Work\OpenCode\Handlers\opencode-control.ps1 -Action resta
 `C:\AI_Work\OpenCode\Handlers\Restart\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
 серверов OpenCode: останавливает задачи, убивает все `opencode-cli` кроме GUI-службы,
 запускает 5097/5098/5099 и проверяет число моделей. Запускается с UAC.
-Лог: `C:\AI_Work\OpenCode\Handlers\Logs\yyyyMMdd.log` (строки `[ocrst]`).
+Лог: `C:\AI_Work\OpenCode\Logs\yyyyMMdd.log` (строки `[ocrst]`).
 
 Чтобы `ocrst` не требовал UAC, один раз от администратора:
 
@@ -95,7 +95,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\OpenCode\Handlers
 3. `git add/commit/push` в `\\server\1CLink` (AI_1CLinkServer);
 4. `ocrst` — перезапуск серверов и проверка моделей.
 
-Лог: `C:\AI_Work\OpenCode\Handlers\Logs\yyyyMMdd.log` (строки `[ocupd]`).
+Лог: `C:\AI_Work\OpenCode\Logs\yyyyMMdd.log` (строки `[ocupd]`).
 
 ## Привратник OCGguard
 
@@ -149,7 +149,7 @@ powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser
 Все пользователи пишут в один дневной файл: `H:\1CLink\CLI\Logs\yyyyMMdd_log.txt`.
 Хранятся 30 дней, более старые удаляются автоматически.
 
-Служебные утилиты сервера пишут в общий лог `C:\AI_Work\OpenCode\Handlers\Logs\yyyyMMdd.log`
+Служебные утилиты сервера пишут в общий лог `C:\AI_Work\OpenCode\Logs\yyyyMMdd.log`
 с метками источника: `[ocrst]`, `[watch]`, `[ocupd]`, `[guard_4097]`, `[guard_4098]`,
 `[guard_4099]`. Хранение — 30 дней.
 Пишутся: старт, профиль, сервер, код (источник, без значения), сессия, первые 200 символов
@@ -207,3 +207,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.16 (04.12.2026) - Handler переименована в Handlers; ocrst-watch 26.49.7 проверяет версию приложения, обновляет start.ps1 и перезапускает экземпляры.
 26.49.17 (04.12.2026) - перенос C:\OpenCode в C:\AI_Work\OpenCode; задачи пересозданы на новых путях, OCGuard-start.cmd использует %~dp0.
 26.49.18 (04.12.2026) - ocupd.ps1 переименован в updater.ps1, ocupd.cmd обновлён; путь конвейера у привратника исправлен на Handlers\Update.
+26.49.19 (04.12.2026) - общий каталог логов перенесён из Handlers\Logs в C:\AI_Work\OpenCode\Logs.

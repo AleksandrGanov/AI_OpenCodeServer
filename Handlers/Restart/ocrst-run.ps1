@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.8 от 03.12.2026
+﻿# Версия файла: 26.49.9 от 04.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
@@ -6,7 +6,7 @@ param([switch]$NoElevate)
 $ErrorActionPreference = "Continue"
 $root = "C:\AI_Work\OpenCode\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
-$logDir = Join-Path $root "Logs"
+$logDir = Join-Path (Split-Path $root) "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
 $script:LogCleaned = $false
@@ -119,3 +119,4 @@ Start-Sleep -Seconds 2
 # 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst], хранение 30 дней.
 # 26.49.7 (03.12.2026) — проверка моделей также для Confaster (5099).
 # 26.49.8 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
+# 26.49.9 (04.12.2026) - логи перенесены в C:\AI_Work\OpenCode\Logs.

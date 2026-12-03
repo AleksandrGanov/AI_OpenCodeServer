@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.1 от 03.12.2026
+﻿# Версия файла: 26.49.2 от 04.12.2026
 # Название файла: Shim.ps1
 # OpenAI-совместимый шим для Confaster: /v1/models и /v1/chat/completions.
 # Каждый запрос обслуживается отдельной сессией OpenCode Confaster (127.0.0.1:5099).
@@ -6,7 +6,7 @@ param(
     [int]$Port = 4099,
     [string]$ListenHost = "+",
     [string]$ConfigPath = "C:\AI_Work\OpenCode\Handlers\Shim\Shim.json",
-    [string]$LogDir = "C:\AI_Work\OpenCode\Handlers\Logs",
+    [string]$LogDir = "C:\AI_Work\OpenCode\Logs",
     [string]$PasswordFile = "C:\AI_Work\OpenCode\Users\Confaster\password.txt"
 )
 
@@ -282,3 +282,4 @@ while ($listener.IsListening) {
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: /v1/models, /v1/chat/completions, текст и картинки.
+# 26.49.2 (04.12.2026) - логи перенесены в C:\AI_Work\OpenCode\Logs.
