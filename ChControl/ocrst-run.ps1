@@ -1,5 +1,5 @@
-﻿# Версия файла: 26.49.2 от 03.12.2026
-# Название файла: ocrst.ps1
+﻿# Версия файла: 26.49.3 от 03.12.2026
+# Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
 
@@ -24,7 +24,7 @@ function Test-Admin {
 
 if (-not (Test-Admin) -and -not $NoElevate) {
     Write-Log "требуются права администратора, перезапуск с UAC"
-    $self = if ($PSCommandPath) { $PSCommandPath } else { Join-Path $base "ocrst.ps1" }
+    $self = if ($PSCommandPath) { $PSCommandPath } else { Join-Path $base "ocrst-run.ps1" }
     Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$self`""
     exit
 }
@@ -88,3 +88,4 @@ Start-Sleep -Seconds 2
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — работа через scriptblock: путь базы, если PSScriptRoot пуст.
+# 26.49.3 (03.12.2026) — файл переименован в ocrst-run.ps1, чтобы ocrst разрешался в ocrst.cmd.
