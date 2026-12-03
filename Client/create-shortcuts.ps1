@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.5 от 03.12.2026
+﻿# Версия файла: 26.49.6 от 03.12.2026
 # Название файла: create-shortcuts.ps1
 # Создаёт ярлыки консоли OpenCode на рабочем столе текущего пользователя.
 param(
@@ -31,6 +31,12 @@ trap {
 
 Write-Log "старт ярлыков: профиль=$Profile; клиент=$CliPath; пользователь=$env:USERNAME"
 if (-not (Test-Path $CliPath)) { throw "Не найден клиент: $CliPath" }
+
+# Единые параметры консоли: записываем в реестр до первого запуска, чтобы окно сразу открылось нужным.
+$defaults = Join-Path (Split-Path $CliPath) "console-defaults.ps1"
+if (Test-Path $defaults) { . $defaults; Set-ConsoleRegistryPrefs; Write-Log "параметры консоли записаны в HKCU\Console" }
+else { Write-Log "console-defaults.ps1 не найден" }
+
 $desktop = if ($DesktopPath) { $DesktopPath } else { [Environment]::GetFolderPath("Desktop") }
 if (-not (Test-Path $desktop)) { throw "Не найден рабочий стол: $desktop" }
 $ws = New-Object -ComObject WScript.Shell
@@ -65,3 +71,4 @@ Write-Log "готово"
 # 26.49.3 (03.12.2026) — логирование в H:\1CLink\CLI\Logs.
 # 26.49.4 (03.12.2026) — ярлык запускает PowerShell с -NoExit: окно остаётся после выхода.
 # 26.49.5 (03.12.2026) — параметр -DesktopPath для создания ярлыка на чужом рабочем столе.
+# 26.49.6 (03.12.2026) — перед созданием ярлыка пишутся единые параметры консоли в HKCU\Console.

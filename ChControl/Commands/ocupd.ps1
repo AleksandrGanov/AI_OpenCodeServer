@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.5 от 03.12.2026
+﻿# Версия файла: 26.49.6 от 03.12.2026
 # Название файла: ocupd.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
@@ -67,7 +67,7 @@ $cliDst = Join-Path $server "CLI"
 Update-Repo -Path $openCode -Msg $Message
 
 # 2. Выкладка клиентских файлов на сервер.
-foreach ($file in @("opencode-console.ps1", "create-shortcuts.ps1", "notify.ps1", "UserManual.md")) {
+foreach ($file in @("opencode-console.ps1", "console-defaults.ps1", "create-shortcuts.ps1", "notify.ps1", "UserManual.md")) {
     $src = Join-Path $cliSrc $file
     $dst = Join-Path $cliDst $file
     if (Test-Path $src) {
@@ -110,3 +110,4 @@ Write-Host "ocupd: готово"
 # 26.49.3 (03.12.2026) — логи в ChControl\Logs, копирование notify.ps1 и файлов правил.
 # 26.49.4 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocupd].
 # 26.49.5 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
+# 26.49.6 (03.12.2026) — копирование console-defaults.ps1 на сервер.
