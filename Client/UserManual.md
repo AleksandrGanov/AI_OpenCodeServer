@@ -1,4 +1,4 @@
-<!-- Версия файла: 26.49.14 от 03.12.2026 -->
+<!-- Версия файла: 26.49.15 от 03.12.2026 -->
 <!-- Название файла: UserManual.md -->
 
 # OpenCode Console — руководство пользователя
@@ -110,9 +110,9 @@ powershell -File C:\OpenCode\ChControl\set-models.ps1 -Profile Ganov `
 первым сообщением новой сессии. Пункт 27 и раздел «Исключения для сервера» применяются так,
 как указано в файле. Команда `/rules` показывает файл и переотправляет правила.
 
-Файл обновляется задачей `RulesCopier` под пользователем `Ganov` каждые 5 минут из
+Файл обновляется задачей `RulesCopier` под пользователем `Ганов` каждые 5 минут из
 `D:\Downloads\YandexDisk\Книги, Материалы\AIStorage\BaseRules.md`. Установка задачи
-(один раз, на сервере, под Ganov):
+(один раз, на сервере, под Ганов):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File H:\1CLink\CLI\install-rulescopier-task.ps1
