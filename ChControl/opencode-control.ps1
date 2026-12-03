@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.5 от 03.12.2026
+﻿# Версия файла: 26.49.6 от 03.12.2026
 # Название файла: opencode-control.ps1
 # Управление экземплярами OpenCode: статус, старт, стоп, перезапуск, установка задач, миграция папок.
 param(
@@ -45,17 +45,34 @@ function Get-ProfilePath {
     return (Join-Path $users $P.Name)
 }
 
+# Test-Port: проверяет доступность TCP-порта подключением; видит и процессы SYSTEM,
+# которые Get-NetTCPConnection без прав администратора не показывает.
+function Test-Port {
+    param([int]$Port)
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $iar = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+        if (-not $iar.AsyncWaitHandle.WaitOne(1000, $false)) { return $false }
+        $client.EndConnect($iar)
+        return $true
+    }
+    catch { return $false }
+    finally { $client.Close() }
+}
+
 # Show-Status: состояние задач и портов по выбранным профилям.
 function Show-Status {
     $rows = foreach ($p in Get-Selected) {
         $path = Get-ProfilePath $p
         $pidPort = Get-PortProcess $p.Port
         $task = (cmd /c "schtasks /query /tn `"$($p.Task)`" /fo LIST 2>nul" | Out-String)
-        $taskState = if ($task -match "Running|Работает") { "Running" } elseif ($task) { "Ready" } else { "нет" }
+        $taskState = if ($task -match "Running|Работает") { "Running" }
+                     elseif ($task -match "Отказано в доступе|Access is denied") { "нет доступа" }
+                     elseif ($task) { "Ready" } else { "нет" }
         [pscustomobject]@{
             Profile = $p.Name
             Port = $p.Port
-            Listen = [bool]$pidPort
+            Listen = (Test-Port $p.Port)
             Pid = $pidPort
             Task = $p.Task
             TaskState = $taskState
