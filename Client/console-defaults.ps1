@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.2 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: console-defaults.ps1
 # Единые параметры окна консоли для всех пользователей: шрифт, размеры, цвета,
 # QuickEdit (выделение мышью), InsertMode (быстрая вставка), фиксированная позиция.
@@ -79,8 +79,44 @@ public static class OCConsoleFont
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetCurrentConsoleFontEx(IntPtr hConsoleOutput, bool bMaximumWindow, ref CONSOLE_FONT_INFO_EX cfi);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SMALL_RECT { public short Left; public short Top; public short Right; public short Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CONSOLE_SCREEN_BUFFER_INFO_EX
+    {
+        public uint cbSize;
+        public COORD dwSize;
+        public COORD dwCursorPosition;
+        public ushort wAttributes;
+        public SMALL_RECT srWindow;
+        public COORD dwMaximumWindowSize;
+        public ushort wPopupAttributes;
+        public bool bFullscreenSupported;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 16)]
+        public uint[] ColorTable;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetConsoleScreenBufferInfoEx(IntPtr hConsoleOutput, ref CONSOLE_SCREEN_BUFFER_INFO_EX info);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetConsoleScreenBufferInfoEx(IntPtr hConsoleOutput, ref CONSOLE_SCREEN_BUFFER_INFO_EX info);
+
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr GetConsoleWindow();
+
+    // SetPalette: задаёт RGB для одного из 16 цветов консоли.
+    public static bool SetPalette(int index, byte r, byte g, byte b)
+    {
+        IntPtr h = GetStdHandle(-11);
+        if (h == IntPtr.Zero) return false;
+        CONSOLE_SCREEN_BUFFER_INFO_EX info = new CONSOLE_SCREEN_BUFFER_INFO_EX();
+        info.cbSize = (uint)Marshal.SizeOf(typeof(CONSOLE_SCREEN_BUFFER_INFO_EX));
+        if (!GetConsoleScreenBufferInfoEx(h, ref info)) return false;
+        info.ColorTable[index] = (uint)(r | (g << 8) | (b << 16));
+        return SetConsoleScreenBufferInfoEx(h, ref info);
+    }
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
@@ -122,6 +158,7 @@ public static class OCConsoleFont
         try { $raw.WindowSize = New-Object Management.Automation.Host.Size($w, $h) } catch { }
         try { $raw.WindowTitle = "OpenCode Console" } catch { }
         try { [void][OCConsoleFont]::Move(550, 90) } catch { }
+        $script:AnswerColor = if ([OCConsoleFont]::SetPalette(6, 255, 251, 237)) { [ConsoleColor]::DarkYellow } else { [ConsoleColor]::White }
     } catch { }
 
     try { Clear-Host } catch { }
@@ -136,3 +173,5 @@ public static class OCConsoleFont
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: реестр + текущее окно, цвета, QuickEdit/InsertMode.
 # 26.49.2 (03.12.2026) — значения: Consolas 14, окно 140x50, буфер 5000, серый текст, позиция 550x90.
+# 26.49.3 (03.12.2026) — цвет ответа модели RGB 255,251,237 через палитру (DarkYellow).
+# 26.49.4 (03.12.2026) — резервный цвет ответа: белый, если палитра недоступна.
