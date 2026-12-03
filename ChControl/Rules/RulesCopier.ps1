@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.2 от 03.12.2026
+﻿# Версия файла: 26.49.3 от 03.12.2026
 # Название файла: RulesCopier.ps1
 # Копирует BaseRules.md в Rules\ рядом с консолью. Запускается задачей каждые 5 минут, молча.
 param(
@@ -25,15 +25,20 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    try {
-        Add-Content -Path $logFile -Value ("{0} [rulescopier] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text) -Encoding UTF8
-        if (-not $script:LogCleaned) {
-            $script:LogCleaned = $true
-            Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue |
-                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
-                Remove-Item -Force -ErrorAction SilentlyContinue
+    $line = "{0} [rulescopier] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
+    for ($i = 0; $i -lt 3; $i++) {
+        try {
+            [IO.File]::AppendAllText($logFile, $line + "`r`n", (New-Object Text.UTF8Encoding($false)))
+            break
         }
-    } catch { }
+        catch { Start-Sleep -Milliseconds 50 }
+    }
+    if (-not $script:LogCleaned) {
+        $script:LogCleaned = $true
+        Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    }
 }
 
 try {
@@ -58,3 +63,4 @@ catch { Write-Log ("ошибка: " + $_.Exception.Message) }
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: копирование по хэшу, тихий журнал.
 # 26.49.2 (03.12.2026) — общий дневной лог H:\1CLink\CLI\Logs\yyyyMMdd.log с меткой [rulescopier].
+# 26.49.3 (03.12.2026) — запись лога с FileShare.Read: файл читается во время работы.

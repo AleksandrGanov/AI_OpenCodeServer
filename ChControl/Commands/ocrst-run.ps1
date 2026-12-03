@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.7 от 03.12.2026
+﻿# Версия файла: 26.49.8 от 03.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
@@ -15,15 +15,20 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Message)
-    try {
-        Add-Content -Path $logFile -Value ("{0} [ocrst] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message) -Encoding UTF8
-        if (-not $script:LogCleaned) {
-            $script:LogCleaned = $true
-            Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
-                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
-                Remove-Item -Force -ErrorAction SilentlyContinue
+    $line = "{0} [ocrst] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message
+    for ($i = 0; $i -lt 3; $i++) {
+        try {
+            [IO.File]::AppendAllText($logFile, $line + "`r`n", (New-Object Text.UTF8Encoding($false)))
+            break
         }
-    } catch { }
+        catch { Start-Sleep -Milliseconds 50 }
+    }
+    if (-not $script:LogCleaned) {
+        $script:LogCleaned = $true
+        Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    }
 }
 
 # Test-Admin: проверка прав администратора.
@@ -108,3 +113,4 @@ Start-Sleep -Seconds 2
 # 26.49.5 (03.12.2026) — логи в ChControl\Logs; проверка моделей на внутренних портах 5097/5098.
 # 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst], хранение 30 дней.
 # 26.49.7 (03.12.2026) — проверка моделей также для Confaster (5099).
+# 26.49.8 (03.12.2026) — запись лога с FileShare.Read: файл читается во время работы.

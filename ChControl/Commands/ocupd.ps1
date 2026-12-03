@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.4 от 03.12.2026
+﻿# Версия файла: 26.49.5 от 03.12.2026
 # Название файла: ocupd.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
@@ -15,15 +15,20 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    try {
-        Add-Content -Path $logFile -Value ("{0} [ocupd] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text) -Encoding UTF8
-        if (-not $script:LogCleaned) {
-            $script:LogCleaned = $true
-            Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
-                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
-                Remove-Item -Force -ErrorAction SilentlyContinue
+    $line = "{0} [ocupd] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
+    for ($i = 0; $i -lt 3; $i++) {
+        try {
+            [IO.File]::AppendAllText($logFile, $line + "`r`n", (New-Object Text.UTF8Encoding($false)))
+            break
         }
-    } catch { }
+        catch { Start-Sleep -Milliseconds 50 }
+    }
+    if (-not $script:LogCleaned) {
+        $script:LogCleaned = $true
+        Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    }
 }
 
 # Update-Repo: git add/commit/push, если есть изменения.
@@ -99,3 +104,4 @@ Write-Host "ocupd: готово"
 # 26.49.2 (03.12.2026) — база путей при запуске через scriptblock.
 # 26.49.3 (03.12.2026) — логи в ChControl\Logs, копирование notify.ps1 и файлов правил.
 # 26.49.4 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocupd].
+# 26.49.5 (03.12.2026) — запись лога с FileShare.Read: файл читается во время работы.

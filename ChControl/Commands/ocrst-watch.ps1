@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.3 от 03.12.2026
+﻿# Версия файла: 26.49.4 от 03.12.2026
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
@@ -13,15 +13,20 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    try {
-        Add-Content -Path $logFile -Value ("{0} [watch] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text) -Encoding UTF8
-        if (-not $script:LogCleaned) {
-            $script:LogCleaned = $true
-            Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
-                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
-                Remove-Item -Force -ErrorAction SilentlyContinue
+    $line = "{0} [watch] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
+    for ($i = 0; $i -lt 3; $i++) {
+        try {
+            [IO.File]::AppendAllText($logFile, $line + "`r`n", (New-Object Text.UTF8Encoding($false)))
+            break
         }
-    } catch { }
+        catch { Start-Sleep -Milliseconds 50 }
+    }
+    if (-not $script:LogCleaned) {
+        $script:LogCleaned = $true
+        Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    }
 }
 
 $request = Join-Path $root "restart.request"
@@ -44,3 +49,4 @@ while ($true) {
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — логи в ChControl\Logs, restart.request в корне ChControl.
 # 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [watch].
+# 26.49.4 (03.12.2026) — запись лога с FileShare.Read: файл читается во время работы.

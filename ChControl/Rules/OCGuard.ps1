@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.4 от 03.12.2026
+﻿# Версия файла: 26.49.5 от 03.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -20,15 +20,20 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    try {
-        Add-Content -Path $logFile -Value ("{0} [guard_{1}] {2}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Port, $Text) -Encoding UTF8
-        if (-not $script:LogCleaned) {
-            $script:LogCleaned = $true
-            Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue |
-                Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
-                Remove-Item -Force -ErrorAction SilentlyContinue
+    $line = "{0} [guard_{1}] {2}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Port, $Text
+    for ($i = 0; $i -lt 3; $i++) {
+        try {
+            [IO.File]::AppendAllText($logFile, $line + "`r`n", (New-Object Text.UTF8Encoding($false)))
+            break
         }
-    } catch { }
+        catch { Start-Sleep -Milliseconds 50 }
+    }
+    if (-not $script:LogCleaned) {
+        $script:LogCleaned = $true
+        Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    }
 }
 
 # Get-Rules: перечитывает OCServerRules.md; возвращает список правил с шаблонами.
@@ -215,4 +220,5 @@ while ($listener.IsListening) {
 # 26.49.2 (03.12.2026) — привратник слушает 4097/4098/4099 и проксирует на 127.0.0.1:5097/5098/5099.
 # 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [guard_<порт>].
 # 26.49.4 (03.12.2026) — PID-файл guard_<порт>.pid для остановки прежнего привратника.
+# 26.49.5 (03.12.2026) — запись лога с FileShare.Read: файл читается во время работы.
 
