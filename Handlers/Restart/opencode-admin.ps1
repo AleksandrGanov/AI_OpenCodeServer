@@ -1,4 +1,4 @@
-﻿# Версия 26.49.2 от 04.12.2026
+﻿# Версия 26.49.3 от 04.12.2026
 # Название файла: opencode-admin.ps1
 # Выполняет команду управления сервером OpenCode от имени SYSTEM (задача
 # OpenCodeRestartWatcher): start / stop / restart. UAC не используется.
@@ -38,7 +38,7 @@ function Start-Servers {
     foreach ($task in $Tasks) {
         if (Test-Task $task) {
             cmd /c "schtasks /run /tn `"$task`" >nul 2>nul"
-            Write-Log ("запуск " + $task)
+            Write-Log ("запуск " + ($task -replace '^(OpenCodeServer)(\d+)$', '$1 $2'))
         }
     }
 }
@@ -48,7 +48,7 @@ function Stop-Servers {
     foreach ($task in $Tasks) {
         if (Test-Task $task) {
             cmd /c "schtasks /end /tn `"$task`" >nul 2>nul"
-            Write-Log ("остановка " + $task)
+            Write-Log ("остановка " + ($task -replace '^(OpenCodeServer)(\d+)$', '$1 $2'))
         }
     }
     $procs = @(Get-CimInstance Win32_Process -Filter "Name='opencode-cli.exe'" -ErrorAction SilentlyContinue)
@@ -104,3 +104,4 @@ if ($opened -eq $Ports.Count) { exit 0 } else { exit 1 }
 # 26.49.1 (04.12.2026) — первая версия: start/stop/restart без UAC (SYSTEM).
 # 26.49.2 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
 # 26.49.2 (04.12.2026) — метка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
+# 26.49.3 (04.12.2026) - в логе перед номером порта пробел: OpenCodeServer 4097.
