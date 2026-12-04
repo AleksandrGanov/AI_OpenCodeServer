@@ -1,4 +1,4 @@
-﻿# Версия 26.49.1 от 04.12.2026
+﻿# Версия 26.49.2 от 04.12.2026
 # Название файла: opencode-admin.ps1
 # Выполняет команду управления сервером OpenCode от имени SYSTEM (задача
 # OpenCodeRestartWatcher): start / stop / restart. UAC не используется.
@@ -18,7 +18,7 @@ $LogFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")
 # Пишет строку в общий суточный лог 1СLink с меткой [LMon].
 function Write-Log {
     param([string]$Message)
-    $line = "{0} [LMon] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message
+    $line = "{0} [LMon] {1}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Message
     try {
         $fs = [IO.File]::Open($LogFile, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
         $sw = New-Object IO.StreamWriter($fs, (New-Object Text.UTF8Encoding($false)))
@@ -102,3 +102,5 @@ if ($opened -eq $Ports.Count) { exit 0 } else { exit 1 }
 
 # Лог изменений:
 # 26.49.1 (04.12.2026) — первая версия: start/stop/restart без UAC (SYSTEM).
+# 26.49.2 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
+# 26.49.2 (04.12.2026) — метка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
