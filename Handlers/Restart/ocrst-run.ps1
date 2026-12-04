@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.14 от 04.12.2026
+﻿# Версия файла: 26.49.15 от 04.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
@@ -91,7 +91,7 @@ foreach ($task in $tasks) {
     cmd /c "schtasks /query /tn `"$task`" >nul 2>nul"
     if ($LASTEXITCODE -eq 0) {
         cmd /c "schtasks /run /tn `"$task`" >nul 2>nul"
-        Write-Log ("run " + $task)
+        Write-Log ("run " + ($task -replace '^(OpenCodeServer)(\d+)$', '$1 $2'))
     }
 }
 Start-Sleep -Seconds 8
@@ -146,3 +146,4 @@ Start-Sleep -Seconds 2
 # 26.49.13 (04.12.2026) — перезагрузка наблюдателя по файлу watch.reload без
 #   перезапуска серверов (канал команд LMon без UAC).
 # 26.49.14 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
+# 26.49.15 (04.12.2026) - в логе: "run OpenCodeServer <порт>".
