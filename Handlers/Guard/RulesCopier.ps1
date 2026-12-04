@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.4 от 03.12.2026
+﻿# Версия файла: 26.49.5 от 04.12.2026
 # Название файла: RulesCopier.ps1
 # Копирует BaseRules.md в Rules\ рядом с консолью. Запускается задачей каждые 5 минут, молча.
 param(
@@ -25,7 +25,7 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    $line = "{0} [rulescopier] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
+    $line = "{0} [rulescopier] {1}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Text
     for ($i = 0; $i -lt 3; $i++) {
         $fs = $null
         try {
@@ -73,3 +73,4 @@ catch { Write-Log ("ошибка: " + $_.Exception.Message) }
 # 26.49.2 (03.12.2026) — общий дневной лог H:\1CLink\CLI\Logs\yyyyMMdd.log с меткой [rulescopier].
 # 26.49.3 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.4 (03.12.2026) — хэш источника в rules.hash; при изменении копия и маркер rules.reload.
+# 26.49.5 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.

@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.57 от 04.12.2026
+﻿# Версия файла: 26.49.58 от 04.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -39,7 +39,7 @@ function Write-Log {
     try {
         if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
         $file = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + "_log.txt")
-        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $env:USERNAME, $Level, $Message
+        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $env:USERNAME, $Level, $Message
         for ($i = 0; $i -lt 5; $i++) {
             try { Add-Content -Path $file -Value $line -Encoding UTF8 -ErrorAction Stop; break }
             catch { Start-Sleep -Milliseconds 100 }
@@ -888,3 +888,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.55 (03.12.2026) — размеры меньше 140x50 не принимаются и не сохраняются.
 # 26.49.56 (03.12.2026) — номера меню обрабатываются до всех команд: 5 (/clear) больше не уходит модели.
 # 26.49.57 (04.12.2026) - многострочный ввод: Ctrl+Enter/Shift+Enter добавляет строку, Enter отправляет; Esc очищает ввод.
+# 26.49.58 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.

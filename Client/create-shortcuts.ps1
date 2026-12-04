@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.6 от 03.12.2026
+﻿# Версия файла: 26.49.7 от 04.12.2026
 # Название файла: create-shortcuts.ps1
 # Создаёт ярлыки консоли OpenCode на рабочем столе текущего пользователя.
 param(
@@ -18,7 +18,7 @@ function Write-Log {
     try {
         if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
         $file = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + "_log.txt")
-        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $env:USERNAME, $Level, $Message
+        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $env:USERNAME, $Level, $Message
         Add-Content -Path $file -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
     } catch { }
 }
@@ -72,3 +72,4 @@ Write-Log "готово"
 # 26.49.4 (03.12.2026) — ярлык запускает PowerShell с -NoExit: окно остаётся после выхода.
 # 26.49.5 (03.12.2026) — параметр -DesktopPath для создания ярлыка на чужом рабочем столе.
 # 26.49.6 (03.12.2026) — перед созданием ярлыка пишутся единые параметры консоли в HKCU\Console.
+# 26.49.7 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.

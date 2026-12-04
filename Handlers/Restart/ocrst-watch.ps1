@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.12 от 04.12.2026
+﻿# Версия файла: 26.49.13 от 04.12.2026
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
@@ -13,7 +13,7 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    $line = "{0} [Watch] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
+    $line = "{0} [Watch] {1}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Text
     for ($i = 0; $i -lt 3; $i++) {
         $fs = $null
         try {
@@ -185,3 +185,4 @@ while ($true) {
 # 26.49.11 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
 # 26.49.12 (04.12.2026) — канал команд LMon без UAC: opencode.command,
 #   opencode.result, opencode.watch (start/stop/restart сервера OpenCode).
+# 26.49.13 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.

@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.17 от 04.12.2026
+﻿# Версия файла: 26.49.18 от 04.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -20,7 +20,7 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    $line = "{0} [Guard_{1}] {2}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Port, $Text
+    $line = "{0} [Guard_{1}] {2}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Port, $Text
     for ($i = 0; $i -lt 3; $i++) {
         $fs = $null
         try {
@@ -366,3 +366,4 @@ while ($listener.IsListening) {
 # 26.49.15 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
 # 26.49.16 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
 # 26.49.17 (04.12.2026) - метка лога [Guard_<порт>]; папка Handlers\Guard.
+# 26.49.18 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.

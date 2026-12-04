@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.13 от 04.12.2026
+﻿# Версия файла: 26.49.14 от 04.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
@@ -15,7 +15,7 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Message)
-    $line = "{0} [OCRst] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message
+    $line = "{0} [OCRst] {1}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Message
     for ($i = 0; $i -lt 3; $i++) {
         $fs = $null
         try {
@@ -145,3 +145,4 @@ Start-Sleep -Seconds 2
 # 26.49.12 (04.12.2026) - метка лога [OCRst].
 # 26.49.13 (04.12.2026) — перезагрузка наблюдателя по файлу watch.reload без
 #   перезапуска серверов (канал команд LMon без UAC).
+# 26.49.14 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.

@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.13 от 04.12.2026
+﻿# Версия файла: 26.49.14 от 04.12.2026
 # Название файла: updater.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
@@ -15,7 +15,7 @@ $script:LogCleaned = $false
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    $line = "{0} [ocupd] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
+    $line = "{0} [ocupd] {1}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Text
     for ($i = 0; $i -lt 3; $i++) {
         $fs = $null
         try {
@@ -55,7 +55,7 @@ function Update-Repo {
     finally { Pop-Location }
 }
 
-if (-not $Message) { $Message = "OpenCodeServer update " + (Get-Date).ToString("yyyy-MM-dd HH:mm") }
+if (-not $Message) { $Message = "OpenCodeServer update " + (Get-Date).ToString("dd.MM.yyyy HH:mm") }
 Write-Log ("старт ocupd: " + $Message)
 
 $openCode = "C:\AI_Work\1CLink"
@@ -110,3 +110,4 @@ Write-Host "ocupd: готово"
 # 26.49.11 (04.12.2026) — файл переименован в updater.ps1; ocupd.cmd вызывает updater.ps1; исправлен перенос строки перед if (Test-Path $ocrst).
 # 26.49.12 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
 # 26.49.13 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+# 26.49.14 (04.12.2026) - отметка времени в логе и сообщении: ДД.ММ.ГГГГ ЧЧ:ММ:СС.

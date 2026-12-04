@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.4 от 04.12.2026
+﻿# Версия файла: 26.49.5 от 04.12.2026
 # Название файла: Shim.ps1
 # OpenAI-совместимый шим для Confaster: /v1/models и /v1/chat/completions.
 # Каждый запрос обслуживается отдельной сессией OpenCode Confaster (127.0.0.1:5099).
@@ -18,7 +18,7 @@ $script:LogCleaned = $false
 # Write-Log: строка в общий дневной лог с меткой [Shim].
 function Write-Log {
     param([string]$Text)
-    $line = "{0} [Shim] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Text
+    $line = "{0} [Shim] {1}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Text
     for ($i = 0; $i -lt 3; $i++) {
         $fs = $null
         try {
@@ -285,3 +285,4 @@ while ($listener.IsListening) {
 # 26.49.2 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
 # 26.49.3 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
 # 26.49.4 (04.12.2026) - метка лога [Shim].
+# 26.49.5 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
