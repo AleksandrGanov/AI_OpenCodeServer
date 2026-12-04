@@ -30,3 +30,8 @@ Handlers/Shim/Shim.json
 
 Handlers/VerControl/AppVersion.txt
 
+Handlers/opencode.command
+Handlers/opencode.result
+Handlers/opencode.watch
+Handlers/watch.reload
+Handlers/watch.reload.cmd
