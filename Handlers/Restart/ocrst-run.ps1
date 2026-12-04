@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.12 от 04.12.2026
+﻿# Версия файла: 26.49.13 от 04.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
@@ -51,6 +51,26 @@ if (-not (Test-Admin) -and -not $NoElevate) {
 }
 
 Write-Log "старт ocrst"
+# Перезагрузка наблюдателя без перезапуска серверов (26.49.13): файл watch.reload
+# кладёт LMon; ocrst запускает отдельный cmd, который через 2 с перезапускает
+# задачу OpenCodeRestartWatcher и завершает работу, серверы не трогаются.
+$reloadFlag = Join-Path $root "watch.reload"
+if (Test-Path $reloadFlag) {
+    Remove-Item $reloadFlag -Force -ErrorAction SilentlyContinue
+    $reloadCmd = Join-Path $root "watch.reload.cmd"
+    $lines = @(
+        "@echo off",
+        "timeout /t 2 >nul",
+        "schtasks /end /tn `"OpenCodeRestartWatcher`" >nul 2>nul",
+        "timeout /t 1 >nul",
+        "schtasks /run /tn `"OpenCodeRestartWatcher`" >nul 2>nul",
+        "del `"%~f0`" >nul 2>nul"
+    )
+    [IO.File]::WriteAllText($reloadCmd, ($lines -join "`r`n") + "`r`n", (New-Object Text.ASCIIEncoding))
+    Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$reloadCmd`"" -WindowStyle Hidden | Out-Null
+    Write-Log "перезапуск наблюдателя запущен (watch.reload)"
+    exit 0
+}
 $tasks = @("OpenCodeServer4097", "OpenCodeServer4098", "OpenCodeServer4099")
 
 # 1. Останавливаем задачи, чтобы не поднялись во время сброса.
@@ -123,3 +143,5 @@ Start-Sleep -Seconds 2
 # 26.49.10 (04.12.2026) - запасной путь базы указывает на Handlers\Restart (запуск через scriptblock).
 # 26.49.11 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
 # 26.49.12 (04.12.2026) - метка лога [OCRst].
+# 26.49.13 (04.12.2026) — перезагрузка наблюдателя по файлу watch.reload без
+#   перезапуска серверов (канал команд LMon без UAC).

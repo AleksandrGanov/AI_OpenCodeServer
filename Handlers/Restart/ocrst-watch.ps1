@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.11 от 04.12.2026
+﻿# Версия файла: 26.49.12 от 04.12.2026
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
@@ -123,10 +123,40 @@ function Test-AppVersion {
     }
 }
 $request = Join-Path $root "restart.request"
+# Канал команд LMon без UAC (26.49.12): LMon кладёт действие в opencode.command,
+# наблюдатель выполняет его от SYSTEM и пишет результат в opencode.result;
+# opencode.watch — признак, что наблюдатель жив (обновляется каждый цикл).
+$opencodeCmd = Join-Path $root "opencode.command"
+$opencodeRes = Join-Path $root "opencode.result"
+$opencodeHb = Join-Path $root "opencode.watch"
+$opencodeAdmin = Join-Path $root "Restart\opencode-admin.ps1"
 Test-AppVersion
 $lastCheck = Get-Date
 Write-Log "watcher start"
 while ($true) {
+    # Признак жизни наблюдателя для кнопок LMon (UAC не нужен).
+    try {
+        [IO.File]::WriteAllText($opencodeHb, (Get-Date).ToString("o"), (New-Object Text.UTF8Encoding($false)))
+    } catch { }
+    # Команда LMon: start / stop / restart сервера OpenCode (от SYSTEM).
+    if (Test-Path $opencodeCmd) {
+        $action = ((Get-Content $opencodeCmd -Raw -ErrorAction SilentlyContinue) -as [string]).Trim()
+        Remove-Item $opencodeCmd -Force -ErrorAction SilentlyContinue
+        Write-Log ("opencode command: " + $action)
+        try {
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $opencodeAdmin $action | Out-Null
+            $opened = 0
+            foreach ($port in @(5097, 5098, 5099)) {
+                $c = New-Object Net.Sockets.TcpClient
+                try { $c.Connect("127.0.0.1", $port); $opened++ } catch { } finally { $c.Dispose() }
+            }
+            [IO.File]::WriteAllText($opencodeRes, ($action + "|" + (Get-Date).ToString("o") + "|" + $opened + "/3"), (New-Object Text.UTF8Encoding($false)))
+            Write-Log ("opencode command done: " + $action + " ports=" + $opened)
+        } catch {
+            [IO.File]::WriteAllText($opencodeRes, ($action + "|error|0/3"), (New-Object Text.UTF8Encoding($false)))
+            Write-Log ("opencode command error: " + $_.Exception.Message)
+        }
+    }
     if (((Get-Date) - $lastCheck).TotalSeconds -ge 300) {
         Test-AppVersion
         $lastCheck = Get-Date
@@ -153,3 +183,5 @@ while ($true) {
 # 26.49.9 (04.12.2026) - restart.request запускает ocrst-run.cmd по явному пути (без пустого $PSScriptRoot).
 # 26.49.10 (04.12.2026) - AppVersion.txt читается из Handlers\VerControl.
 # 26.49.11 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+# 26.49.12 (04.12.2026) — канал команд LMon без UAC: opencode.command,
+#   opencode.result, opencode.watch (start/stop/restart сервера OpenCode).
