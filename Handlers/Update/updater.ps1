@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.14 от 04.12.2026
+﻿# Версия файла: 26.49.15 от 04.12.2026
 # Название файла: updater.ps1
 # ocupd (OpenCode update): обновление файлов -> git -> перезапуск серверов.
 param([string]$Message = "")
@@ -8,10 +8,10 @@ $root = "C:\AI_Work\1CLink\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path (Split-Path $root) "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".txt")
 $script:LogCleaned = $false
 
-# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [ocupd];
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.txt с меткой [ocupd];
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
@@ -30,7 +30,7 @@ function Write-Log {
     }
     if (-not $script:LogCleaned) {
         $script:LogCleaned = $true
-        Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
+        Get-ChildItem $logDir -Filter "*.txt" -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
             Remove-Item -Force -ErrorAction SilentlyContinue
     }
@@ -100,7 +100,7 @@ Write-Host "ocupd: готово"
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — база путей при запуске через scriptblock.
 # 26.49.3 (03.12.2026) — логи в Handlers\Logs, копирование notify.ps1 и файлов правил.
-# 26.49.4 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocupd].
+# 26.49.4 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.txt с меткой [ocupd].
 # 26.49.5 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.6 (03.12.2026) — копирование console-defaults.ps1 на сервер.
 # 26.49.7 (03.12.2026) — копирование RulesCopier.vbs.
@@ -111,3 +111,4 @@ Write-Host "ocupd: готово"
 # 26.49.12 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
 # 26.49.13 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
 # 26.49.14 (04.12.2026) - отметка времени в логе и сообщении: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
+# 26.49.15 (04.12.2026) - файл лога: ГГГГММДД.txt.

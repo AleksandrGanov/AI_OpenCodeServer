@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.18 от 04.12.2026
+﻿# Версия файла: 26.49.19 от 04.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -13,10 +13,10 @@ param(
 
 $ErrorActionPreference = "Continue"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-$logFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$logFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".txt")
 $script:LogCleaned = $false
 
-# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [Guard_<порт>];
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.txt с меткой [Guard_<порт>];
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
@@ -35,7 +35,7 @@ function Write-Log {
     }
     if (-not $script:LogCleaned) {
         $script:LogCleaned = $true
-        Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue |
+        Get-ChildItem $LogDir -Filter "*.txt" -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
             Remove-Item -Force -ErrorAction SilentlyContinue
     }
@@ -351,7 +351,7 @@ while ($listener.IsListening) {
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: правила, проверка промптов, прокси, конвейер.
 # 26.49.2 (03.12.2026) — привратник слушает 4097/4098/4099 и проксирует на 127.0.0.1:5097/5098/5099.
-# 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [Guard_<порт>].
+# 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.txt с меткой [Guard_<порт>].
 # 26.49.4 (03.12.2026) — PID-файл guard_<порт>.pid для остановки прежнего привратника.
 # 26.49.5 (03.12.2026) - запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.6 (03.12.2026) - разрешённые пространства: C:, G:, H:, I:, \\server\1CLinkFiles; остальное отклоняется.
@@ -367,3 +367,4 @@ while ($listener.IsListening) {
 # 26.49.16 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
 # 26.49.17 (04.12.2026) - метка лога [Guard_<порт>]; папка Handlers\Guard.
 # 26.49.18 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
+# 26.49.19 (04.12.2026) - файл лога: ГГГГММДД.txt.

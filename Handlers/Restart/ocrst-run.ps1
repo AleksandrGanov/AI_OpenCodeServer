@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.15 от 04.12.2026
+﻿# Версия файла: 26.49.16 от 04.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
@@ -8,10 +8,10 @@ $root = "C:\AI_Work\1CLink\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Restart" }
 $logDir = Join-Path (Split-Path $root) "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".txt")
 $script:LogCleaned = $false
 
-# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [OCRst];
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.txt с меткой [OCRst];
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Message)
@@ -30,7 +30,7 @@ function Write-Log {
     }
     if (-not $script:LogCleaned) {
         $script:LogCleaned = $true
-        Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
+        Get-ChildItem $logDir -Filter "*.txt" -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
             Remove-Item -Force -ErrorAction SilentlyContinue
     }
@@ -136,7 +136,7 @@ Start-Sleep -Seconds 2
 # 26.49.3 (03.12.2026) — файл переименован в ocrst-run.ps1, чтобы ocrst разрешался в ocrst.cmd.
 # 26.49.4 (03.12.2026) — проверка моделей с повторами, ожидание загрузки серверов.
 # 26.49.5 (03.12.2026) — логи в Handlers\Logs; проверка моделей на внутренних портах 5097/5098.
-# 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [OCRst], хранение 30 дней.
+# 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.txt с меткой [OCRst], хранение 30 дней.
 # 26.49.7 (03.12.2026) — проверка моделей также для Confaster (5099).
 # 26.49.8 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.9 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
@@ -147,3 +147,4 @@ Start-Sleep -Seconds 2
 #   перезапуска серверов (канал команд LMon без UAC).
 # 26.49.14 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
 # 26.49.15 (04.12.2026) - в логе: "run OpenCodeServer <порт>".
+# 26.49.16 (04.12.2026) - файл лога: ГГГГММДД.txt.

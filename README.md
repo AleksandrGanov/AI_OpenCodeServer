@@ -1,4 +1,4 @@
-﻿<!-- Версия файла: 26.49.23 от 04.12.2026 -->
+﻿<!-- Версия файла: 26.49.24 от 04.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -75,7 +75,7 @@ powershell -File C:\AI_Work\1CLink\Handlers\VerControl\opencode-control.ps1 -Act
 `C:\AI_Work\1CLink\Handlers\Restart\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
 серверов OpenCode: останавливает задачи, убивает все `opencode-cli` кроме GUI-службы,
 запускает 5097/5098/5099 и проверяет число моделей. Запускается с UAC.
-Лог: `C:\AI_Work\1CLink\Logs\yyyyMMdd.log` (строки `[OCRst]`).
+Лог: `C:\AI_Work\1CLink\Logs\yyyyMMdd.txt` (строки `[OCRst]`).
 
 Чтобы `ocrst` не требовал UAC, один раз от администратора:
 
@@ -95,7 +95,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\1CLink\Handlers\R
 3. `git add/commit/push` в `\\server\1CLink` (AI_1CLinkServer);
 4. `ocrst` — перезапуск серверов и проверка моделей.
 
-Лог: `C:\AI_Work\1CLink\Logs\yyyyMMdd.log` (строки `[ocupd]`).
+Лог: `C:\AI_Work\1CLink\Logs\yyyyMMdd.txt` (строки `[ocupd]`).
 
 ## Привратник OCGguard
 
@@ -149,7 +149,7 @@ powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser
 Все пользователи пишут в один дневной файл: `H:\1CLink\CLI\Logs\yyyyMMdd_log.txt`.
 Хранятся 30 дней, более старые удаляются автоматически.
 
-Служебные утилиты сервера пишут в общий лог `C:\AI_Work\1CLink\Logs\yyyyMMdd.log`
+Служебные утилиты сервера пишут в общий лог `C:\AI_Work\1CLink\Logs\yyyyMMdd.txt`
 с метками источника: `[OCRst]`, `[watch]`, `[ocupd]`, `[Guard_4097]`, `[Guard_4098]`,
 `[Shim]`. Хранение — 30 дней.
 Пишутся: старт, профиль, сервер, код (источник, без значения), сессия, первые 200 символов
@@ -212,3 +212,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.21 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
 26.49.22 (04.12.2026) - метки логов [OCRst], [Shim], [Guard_<порт>]; папка Handlers\Guard.
 26.49.23 (04.12.2026) - отметки времени в логах: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
+26.49.24 (04.12.2026) - файлы логов: ГГГГММДД.txt.

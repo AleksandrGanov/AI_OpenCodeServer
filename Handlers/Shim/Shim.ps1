@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.5 от 04.12.2026
+﻿# Версия файла: 26.49.6 от 04.12.2026
 # Название файла: Shim.ps1
 # OpenAI-совместимый шим для Confaster: /v1/models и /v1/chat/completions.
 # Каждый запрос обслуживается отдельной сессией OpenCode Confaster (127.0.0.1:5099).
@@ -12,7 +12,7 @@ param(
 
 $ErrorActionPreference = "Continue"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-$logFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$logFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".txt")
 $script:LogCleaned = $false
 
 # Write-Log: строка в общий дневной лог с меткой [Shim].
@@ -31,7 +31,7 @@ function Write-Log {
     }
     if (-not $script:LogCleaned) {
         $script:LogCleaned = $true
-        Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue |
+        Get-ChildItem $LogDir -Filter "*.txt" -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
             Remove-Item -Force -ErrorAction SilentlyContinue
     }
@@ -286,3 +286,4 @@ while ($listener.IsListening) {
 # 26.49.3 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
 # 26.49.4 (04.12.2026) - метка лога [Shim].
 # 26.49.5 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
+# 26.49.6 (04.12.2026) - файл лога: ГГГГММДД.txt.

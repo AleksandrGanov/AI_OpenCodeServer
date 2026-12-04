@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.13 от 04.12.2026
+﻿# Версия файла: 26.49.14 от 04.12.2026
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
@@ -6,10 +6,10 @@ $root = "C:\AI_Work\1CLink\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path (Split-Path $root) "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
+$logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".txt")
 $script:LogCleaned = $false
 
-# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [watch];
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.txt с меткой [watch];
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
@@ -28,7 +28,7 @@ function Write-Log {
     }
     if (-not $script:LogCleaned) {
         $script:LogCleaned = $true
-        Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
+        Get-ChildItem $logDir -Filter "*.txt" -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
             Remove-Item -Force -ErrorAction SilentlyContinue
     }
@@ -177,7 +177,7 @@ while ($true) {
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — логи в Handlers\Logs, restart.request в корне ChControl.
-# 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [watch].
+# 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.txt с меткой [watch].
 # 26.49.4 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.8 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
 # 26.49.9 (04.12.2026) - restart.request запускает ocrst-run.cmd по явному пути (без пустого $PSScriptRoot).
@@ -186,3 +186,4 @@ while ($true) {
 # 26.49.12 (04.12.2026) — канал команд LMon без UAC: opencode.command,
 #   opencode.result, opencode.watch (start/stop/restart сервера OpenCode).
 # 26.49.13 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
+# 26.49.14 (04.12.2026) - файл лога: ГГГГММДД.txt.
