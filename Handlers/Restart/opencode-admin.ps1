@@ -13,7 +13,7 @@ $Tasks = @("OpenCodeServer4097", "OpenCodeServer4098", "OpenCodeServer4099")
 $Ports = @(5097, 5098, 5099)
 
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-$LogFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".txt")
+$LogFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")
 
 # Пишет строку в общий суточный лог 1СLink с меткой [LMon].
 function Write-Log {
@@ -106,3 +106,4 @@ if ($opened -eq $Ports.Count) { exit 0 } else { exit 1 }
 # 26.49.2 (04.12.2026) — метка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
 # 26.49.3 (04.12.2026) - в логе перед номером порта пробел: OpenCodeServer 4097.
 # 26.49.4 (04.12.2026) - файл лога: ГГГГММДД.txt.
+# 26.49.5 (04.12.2026) - файл лога: ГГГГММДД.log.
