@@ -1,4 +1,4 @@
-﻿<!-- Версия файла: 26.49.21 от 04.12.2026 -->
+﻿<!-- Версия файла: 26.49.22 от 04.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -17,7 +17,7 @@
 | `Handlers/VerControl/opencode-control.ps1` | утилита контроля: status/start/stop/restart/install/migrate |
 | `Handlers/Restart/` | ocrst, установщики задач |
 | `Handlers/Update/` | `ocupd` — конвейер обновления (`ocupd.cmd` → `updater.ps1`) |
-| `Handlers/ОCGuard/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
+| `Handlers/Guard/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
 | `Handlers/Models/` | `set-models.ps1` |
 | `Logs/` | логи ocrst, ocupd, привратника |
 | `Client/opencode-console.ps1` | консольный клиент для Server 2012 R2 |
@@ -75,7 +75,7 @@ powershell -File C:\AI_Work\1CLink\Handlers\VerControl\opencode-control.ps1 -Act
 `C:\AI_Work\1CLink\Handlers\Restart\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
 серверов OpenCode: останавливает задачи, убивает все `opencode-cli` кроме GUI-службы,
 запускает 5097/5098/5099 и проверяет число моделей. Запускается с UAC.
-Лог: `C:\AI_Work\1CLink\Logs\yyyyMMdd.log` (строки `[ocrst]`).
+Лог: `C:\AI_Work\1CLink\Logs\yyyyMMdd.log` (строки `[OCRst]`).
 
 Чтобы `ocrst` не требовал UAC, один раз от администратора:
 
@@ -99,16 +99,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\1CLink\Handlers\R
 
 ## Привратник OCGguard
 
-`Handlers/ОCGuard/OCGuard.ps1` слушает публичные порты 4097/4098 и проксирует запросы
+`Handlers/Guard/OCGuard.ps1` слушает публичные порты 4097/4098 и проксирует запросы
 в OpenCode на `127.0.0.1:5097/5098/5099`. На каждый запрос перечитывает
-`Handlers/ОCGuard/OCServerRules.md`; если промпт просит запись на диски, изменяющую команду
+`Handlers/Guard/OCServerRules.md`; если промпт просит запись на диски, изменяющую команду
 или обход правил — возвращает `[server] нарушение правила «...», запрос отклонен`.
 Дополнительно в конфигах экземпляров запрещены инструменты записи и shell.
 
 Установка задачи (один раз, от администратора):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\1CLink\Handlers\ОCGuard\install-ocguard-task.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\AI_Work\1CLink\Handlers\Guard\install-ocguard-task.ps1
 ```
 
 Конвейер из консоли: команда `/pipeline` → `POST /guard/pipeline` → `ocupd` на сервере.
@@ -150,8 +150,8 @@ powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser
 Хранятся 30 дней, более старые удаляются автоматически.
 
 Служебные утилиты сервера пишут в общий лог `C:\AI_Work\1CLink\Logs\yyyyMMdd.log`
-с метками источника: `[ocrst]`, `[watch]`, `[ocupd]`, `[guard_4097]`, `[guard_4098]`,
-`[guard_4099]`. Хранение — 30 дней.
+с метками источника: `[OCRst]`, `[watch]`, `[ocupd]`, `[Guard_4097]`, `[Guard_4098]`,
+`[Shim]`. Хранение — 30 дней.
 Пишутся: старт, профиль, сервер, код (источник, без значения), сессия, первые 200 символов
 промпта, длина ответа, ошибки API и полный стек фатальных ошибок. Пароли не пишутся.
 
@@ -210,3 +210,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.19 (04.12.2026) - общий каталог логов перенесён из Handlers\Logs в C:\AI_Work\1CLink\Logs.
 26.49.20 (04.12.2026) - AppVersion.txt и opencode-control.ps1 перенесены в Handlers\VerControl; ссылки обновлены.
 26.49.21 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+26.49.22 (04.12.2026) - метки логов [OCRst], [Shim], [Guard_<порт>]; папка Handlers\Guard.

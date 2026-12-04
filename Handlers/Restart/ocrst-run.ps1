@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.11 от 04.12.2026
+﻿# Версия файла: 26.49.12 от 04.12.2026
 # Название файла: ocrst-run.ps1
 # ocrst (OpenCode restart): мягкий сброс всех серверов OpenCode и проверка моделей.
 param([switch]$NoElevate)
@@ -11,11 +11,11 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logFile = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
 $script:LogCleaned = $false
 
-# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst];
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [OCRst];
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Message)
-    $line = "{0} [ocrst] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message
+    $line = "{0} [OCRst] {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message
     for ($i = 0; $i -lt 3; $i++) {
         $fs = $null
         try {
@@ -116,9 +116,10 @@ Start-Sleep -Seconds 2
 # 26.49.3 (03.12.2026) — файл переименован в ocrst-run.ps1, чтобы ocrst разрешался в ocrst.cmd.
 # 26.49.4 (03.12.2026) — проверка моделей с повторами, ожидание загрузки серверов.
 # 26.49.5 (03.12.2026) — логи в Handlers\Logs; проверка моделей на внутренних портах 5097/5098.
-# 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [ocrst], хранение 30 дней.
+# 26.49.6 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [OCRst], хранение 30 дней.
 # 26.49.7 (03.12.2026) — проверка моделей также для Confaster (5099).
 # 26.49.8 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.9 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
 # 26.49.10 (04.12.2026) - запасной путь базы указывает на Handlers\Restart (запуск через scriptblock).
 # 26.49.11 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+# 26.49.12 (04.12.2026) - метка лога [OCRst].

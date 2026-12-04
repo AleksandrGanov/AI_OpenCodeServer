@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.16 от 04.12.2026
+﻿# Версия файла: 26.49.17 от 04.12.2026
 # Название файла: OCGuard.ps1
 # Привратник консоли: проверяет запросы по OCServerRules.md и проксирует их в OpenCode.
 param(
@@ -6,7 +6,7 @@ param(
     [int]$BackendPort = 5097,
     [string]$ListenHost = "192.168.1.69",
     [string]$BackendHost = "127.0.0.1",
-    [string]$RulesPath = "C:\AI_Work\1CLink\Handlers\ОCGuard\OCServerRules.md",
+    [string]$RulesPath = "C:\AI_Work\1CLink\Handlers\Guard\OCServerRules.md",
     [string]$LogDir = "C:\AI_Work\1CLink\Logs",
     [string]$Pipeline = "C:\AI_Work\1CLink\Handlers\Update\ocupd.cmd"
 )
@@ -16,11 +16,11 @@ New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $logFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")
 $script:LogCleaned = $false
 
-# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [guard_<порт>];
+# Write-Log: строка в общий дневной лог Logs\yyyyMMdd.log с меткой [Guard_<порт>];
 # файлы старше 30 дней удаляются при первой записи.
 function Write-Log {
     param([string]$Text)
-    $line = "{0} [guard_{1}] {2}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Port, $Text
+    $line = "{0} [Guard_{1}] {2}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Port, $Text
     for ($i = 0; $i -lt 3; $i++) {
         $fs = $null
         try {
@@ -351,7 +351,7 @@ while ($listener.IsListening) {
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: правила, проверка промптов, прокси, конвейер.
 # 26.49.2 (03.12.2026) — привратник слушает 4097/4098/4099 и проксирует на 127.0.0.1:5097/5098/5099.
-# 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [guard_<порт>].
+# 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [Guard_<порт>].
 # 26.49.4 (03.12.2026) — PID-файл guard_<порт>.pid для остановки прежнего привратника.
 # 26.49.5 (03.12.2026) - запись лога с FileShare.ReadWrite: файл читается во время работы.
 # 26.49.6 (03.12.2026) - разрешённые пространства: C:, G:, H:, I:, \\server\1CLinkFiles; остальное отклоняется.
@@ -365,3 +365,4 @@ while ($listener.IsListening) {
 # 26.49.14 (04.12.2026) — путь конвейера обновления исправлен на Handlers\Update\ocupd.cmd.
 # 26.49.15 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
 # 26.49.16 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+# 26.49.17 (04.12.2026) - метка лога [Guard_<порт>]; папка Handlers\Guard.
