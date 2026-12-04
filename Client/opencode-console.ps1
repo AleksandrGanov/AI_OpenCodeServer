@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.58 от 04.12.2026
+﻿# Версия файла: 26.49.59 от 04.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -32,13 +32,13 @@ try {
     $OutputEncoding = [Text.Encoding]::UTF8
 } catch { }
 
-# Write-Log: пишет строку в общий дневной лог H:\1CLink\CLI\Logs\yyyyMMdd_log.txt;
+# Write-Log: пишет строку в общий дневной лог H:\1CLink\CLI\Logs\yyyyMMdd.log;
 # все пользователи пишут в один файл; файлы старше 30 дней удаляются.
 function Write-Log {
     param([string]$Message, [string]$Level = "INFO")
     try {
         if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
-        $file = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + "_log.txt")
+        $file = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
         $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $env:USERNAME, $Level, $Message
         for ($i = 0; $i -lt 5; $i++) {
             try { Add-Content -Path $file -Value $line -Encoding UTF8 -ErrorAction Stop; break }
@@ -46,7 +46,7 @@ function Write-Log {
         }
         if (-not $script:LogCleaned) {
             $script:LogCleaned = $true
-            Get-ChildItem $logDir -Filter "*_log.txt" -ErrorAction SilentlyContinue |
+            Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue |
                 Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
                 Remove-Item -Force -ErrorAction SilentlyContinue
         }
@@ -57,7 +57,7 @@ trap {
     Write-Log ("FATAL: " + $_.Exception.ToString()) "ERROR"
     Write-Log ("STACK: " + $_.ScriptStackTrace) "ERROR"
     Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
-    Write-Host "Подробности в H:\1CLink\CLI\Logs\yyyyMMdd_log.txt" -ForegroundColor Yellow
+    Write-Host "Подробности в H:\1CLink\CLI\Logs\yyyyMMdd.log" -ForegroundColor Yellow
     Write-Host "Нажмите Enter для выхода..." -ForegroundColor Yellow
     try { Read-Host | Out-Null } catch { Start-Sleep -Seconds 15 }
     exit 1
@@ -839,7 +839,7 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # Лог изменений:
 # 26.49.3 (03.12.2026) — первая версия: сессии, промпты, команды, UTF-8, режим -Prompt.
 # 26.49.6 (03.12.2026) — профили Ganov/1cUser/Confaster, DPAPI-хранение кода, -Reset.
-# 26.49.9 (03.12.2026) — общий дневной лог Logs\yyyyMMdd_log.txt, хранение 30 дней, trap для фатальных ошибок.
+# 26.49.9 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log, хранение 30 дней, trap для фатальных ошибок.
 # 26.49.10 (03.12.2026) — запись DPAPI через .NET WriteAllText (на Server 2012 R2 нет Set-Content -NoNewline).
 # 26.49.11 (03.12.2026) — баннер с логотипом, версией консоли и сервера, профилем и моделью.
 # 26.49.12 (03.12.2026) — справка по панели, /paste и /copy для буфера обмена, пауза при фатальной ошибке.
@@ -889,3 +889,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.56 (03.12.2026) — номера меню обрабатываются до всех команд: 5 (/clear) больше не уходит модели.
 # 26.49.57 (04.12.2026) - многострочный ввод: Ctrl+Enter/Shift+Enter добавляет строку, Enter отправляет; Esc очищает ввод.
 # 26.49.58 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
+# 26.49.59 (04.12.2026) - лог консоли: ГГГГММДД.log.
