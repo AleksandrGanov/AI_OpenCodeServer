@@ -1,8 +1,59 @@
 {
     "$schema":  "https://opencode.ai/config.json",
+    "enabled_providers":  [
+                              "opencode-go",
+                              "gigachat"
+                          ],
     "model":  "opencode-go/deepseek-v4.1-flash",
     "providers":  {
                       "opencode-go":  {
+                                          "models":  {
+                                                         "beam-contributor":  {
+                                                                                  "disabled":  true
+                                                                              },
+                                                         "deepseek-v4.1-flash":  {
+                                                                                     "disabled":  false
+                                                                                 },
+                                                         "deepseek-v4-pro":  {
+                                                                                 "disabled":  true
+                                                                             },
+                                                         "gemini-4-argon":  {
+                                                                                "disabled":  true
+                                                                            },
+                                                         "glm-5.3":  {
+                                                                         "disabled":  false
+                                                                     },
+                                                         "glm-5.3-flash":  {
+                                                                               "disabled":  true
+                                                                           },
+                                                         "glm-5.4":  {
+                                                                         "disabled":  true
+                                                                     },
+                                                         "hy4-flash":  {
+                                                                           "disabled":  true
+                                                                       },
+                                                         "kimi-k3":  {
+                                                                         "disabled":  true
+                                                                     },
+                                                         "kimi-k3.1-pro":  {
+                                                                               "disabled":  true
+                                                                           },
+                                                         "minimax-m4":  {
+                                                                            "disabled":  true
+                                                                        },
+                                                         "qwen3.7-plus":  {
+                                                                              "disabled":  true
+                                                                          },
+                                                         "qwen3.8-flash":  {
+                                                                               "disabled":  true
+                                                                           },
+                                                         "step-5":  {
+                                                                        "disabled":  true
+                                                                    },
+                                                         "subq-savant-1.4-free":  {
+                                                                                      "disabled":  true
+                                                                                  }
+                                                     },
                                           "name":  "OpenCode Go",
                                           "package":  "@opencode/ai/providers/openai-compatible",
                                           "settings":  {
@@ -10,54 +61,7 @@
                                                        },
                                           "headers":  {
                                                           "x-opencode-org-id":  "org_01M7ZQ9A1E7J13Q8GPZFDEGG1A"
-                                                      },
-                                          "models":  {
-                                                         "deepseek-v4.1-flash":  {
-                                                                                     "disabled":  false
-                                                                                 },
-                                                         "glm-5.3":  {
-                                                                         "disabled":  false
-                                                                     },
-                                                         "glm-5.4":  {
-                                                                         "disabled":  true
-                                                                     },
-                                                         "minimax-m4":  {
-                                                                            "disabled":  true
-                                                                        },
-                                                         "subq-savant-1.4-free":  {
-                                                                                      "disabled":  true
-                                                                                  },
-                                                         "beam-contributor":  {
-                                                                                  "disabled":  true
-                                                                              },
-                                                         "step-5":  {
-                                                                        "disabled":  true
-                                                                    },
-                                                         "kimi-k3.1-pro":  {
-                                                                               "disabled":  true
-                                                                           },
-                                                         "gemini-4-argon":  {
-                                                                                "disabled":  true
-                                                                            },
-                                                         "qwen3.8-flash":  {
-                                                                               "disabled":  true
-                                                                           },
-                                                         "glm-5.3-flash":  {
-                                                                               "disabled":  true
-                                                                           },
-                                                         "kimi-k3":  {
-                                                                         "disabled":  true
-                                                                     },
-                                                         "qwen3.7-plus":  {
-                                                                              "disabled":  true
-                                                                          },
-                                                         "deepseek-v4-pro":  {
-                                                                                 "disabled":  true
-                                                                             },
-                                                         "hy4-flash":  {
-                                                                           "disabled":  true
-                                                                       }
-                                                     }
+                                                      }
                                       },
                       "gigachat":  {
                                        "name":  "GigaChat",
@@ -71,48 +75,22 @@
                                                     },
                                        "models":  {
                                                       "GigaChat-2-Max":  {
-                                                                             "name":  "GigaChat 2 Max"
+                                                                             "name":  "GigaChat 2 Max",
+                                                                             "disabled":  false
                                                                          },
                                                       "GigaChat-2-Pro":  {
-                                                                             "name":  "GigaChat 2 Pro"
+                                                                             "name":  "GigaChat 2 Pro",
+                                                                             "disabled":  false
                                                                          },
                                                       "GigaChat-2-Lite":  {
-                                                                              "name":  "GigaChat 2 Lite"
+                                                                              "name":  "GigaChat 2 Lite",
+                                                                              "disabled":  false
                                                                           },
                                                       "GigaChat-3-Ultra":  {
-                                                                               "name":  "GigaChat 3 Ultra"
+                                                                               "name":  "GigaChat 3 Ultra",
+                                                                               "disabled":  false
                                                                            }
                                                   }
-                                   },
-                      "opencode":  {
-                                       "models":  {
-                                                      "subq-savant-1.4-free":  {
-                                                                                   "disabled":  true
-                                                                               },
-                                                      "tinsel-alpha-free":  {
-                                                                                "disabled":  true
-                                                                            },
-                                                      "seaglass-alpha-free":  {
-                                                                                  "disabled":  true
-                                                                              },
-                                                      "deepseek-v4.1-flash-free":  {
-                                                                                       "disabled":  true
-                                                                                   }
-                                                  }
-                                   },
-                      "deepseek":  {
-                                       "models":  {
-                                                      "deepseek-flash":  {
-                                                                             "disabled":  true
-                                                                         },
-                                                      "deepseek-v4-pro":  {
-                                                                              "disabled":  true
-                                                                          }
-                                                  }
                                    }
-                  },
-    "enabled_providers":  [
-                              "opencode-go",
-                              "gigachat"
-                          ]
+                  }
 }
