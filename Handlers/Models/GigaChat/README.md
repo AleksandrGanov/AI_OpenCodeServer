@@ -66,7 +66,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\AI_Work\1CLink\Handlers\
       "apiKey": "1clink-local"
     },
     "models": {
-      "GigaChat-2-Max": {}, "GigaChat-2-Pro": {}, "GigaChat-2-Lite": {}
+      "GigaChat-2-Max": {}, "GigaChat-2-Pro": {}, "GigaChat-2-Lite": {}, "GigaChat-3-Ultra": {}
     }
   }
 }

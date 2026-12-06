@@ -82,7 +82,10 @@
                                                                          },
                                                       "GigaChat-2-Lite":  {
                                                                               "name":  "GigaChat 2 Lite"
-                                                                          }
+                                                                          },
+                                                      "GigaChat-3-Ultra":  {
+                                                                               "name":  "GigaChat 3 Ultra"
+                                                                           }
                                                   }
                                    },
                       "opencode":  {
