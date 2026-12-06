@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.5 от 03.12.2026
+﻿# Версия файла: 26.50.11 от 07.12.2026
 # Название файла: show-code.ps1
 # Подсветка кода в ответах консоли: C#, Python, JavaScript, 1С, HTML, XML.
 
@@ -74,6 +74,23 @@ function Show-CodeLine {
     try { [Console]::BackgroundColor = $oldBg } catch { }
 }
 
+# Write-WrappedLine: печатает строку с переносом по целым словам (не разрывает слова).
+function Write-WrappedLine {
+    param([string]$Line, [ConsoleColor]$Color = [ConsoleColor]::Gray)
+    $w = [Math]::Max(20, [int][Console]::BufferWidth - 1)
+    if ($Line.Length -le $w) { Write-Colored $Line $Color; [Console]::WriteLine(); return }
+    $rest = $Line
+    while ($rest.Length -gt $w) {
+        $cut = $rest.LastIndexOf(' ', $w)
+        if ($cut -le 0) { $cut = $w }
+        $part = $rest.Substring(0, $cut).TrimEnd()
+        Write-Colored $part $Color
+        [Console]::WriteLine()
+        $rest = $rest.Substring($cut).TrimStart()
+        if (-not $rest) { return }
+    }
+    if ($rest) { Write-Colored $rest $Color; [Console]::WriteLine() }
+}
 # Show-Answer: печатает ответ модели, подсвечивая блоки кода в ```.
 function Show-Answer {
     param([string]$Text, [ConsoleColor]$Base = [ConsoleColor]::Gray)
@@ -97,7 +114,7 @@ function Show-Answer {
             continue
         }
         if ($inCode) { [void]$code.Add(($ln -replace "`t", "    ")) }
-        else { Write-Colored $ln $Base; [Console]::WriteLine() }
+        else { Write-WrappedLine -Line $ln -Color $Base }
     }
     if ($inCode -and $code.Count -gt 0) {
         $width = 0
@@ -117,3 +134,4 @@ function Show-Answer {
 # 26.49.3 (03.12.2026) — блок кода заливается прямоугольником по самой широкой строке.
 # 26.49.4 (03.12.2026) — код выводится серым, цвет ответа 226,239,16 только для текста.
 # 26.49.5 (03.12.2026) — возвращён цвет ответа для кода; цвет ответов 226,239,216.
+# 26.50.11 (07.12.2026) — перенос строк ответа по целым словам.
