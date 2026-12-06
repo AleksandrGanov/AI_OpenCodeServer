@@ -76,7 +76,7 @@
                                        "models":  {
                                                       "GigaChat-2-Max":  {
                                                                              "name":  "GigaChat 2 Max",
-                                                                             "disabled":  false
+                                                                             "disabled":  true
                                                                          },
                                                       "GigaChat-2-Pro":  {
                                                                              "name":  "GigaChat 2 Pro",
@@ -84,11 +84,11 @@
                                                                          },
                                                       "GigaChat-2-Lite":  {
                                                                               "name":  "GigaChat 2 Lite",
-                                                                              "disabled":  false
+                                                                              "disabled":  true
                                                                           },
                                                       "GigaChat-3-Ultra":  {
                                                                                "name":  "GigaChat 3 Ultra",
-                                                                               "disabled":  false
+                                                                               "disabled":  true
                                                                            }
                                                   }
                                    }

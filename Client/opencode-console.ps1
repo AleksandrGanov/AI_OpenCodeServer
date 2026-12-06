@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.59 от 04.12.2026
+﻿# Версия файла: 26.50.9 от 07.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -434,43 +434,95 @@ function Send-Rules {
     return $true
 }
 # Send-Prompt: отправляет текст в сессию, ждёт завершения и возвращает текст ответа ассистента.
+# Get-AnswerTimeout: таймаут ожидания ответа; можно задать в CliConf.json (AnswerTimeoutSec), по умолчанию 600 с.
+function Get-AnswerTimeout {
+    $t = 600
+    try {
+        if (Test-Path $script:CliConfPath) {
+            $c = Get-Content $script:CliConfPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($c.AnswerTimeoutSec) { $t = [int]$c.AnswerTimeoutSec }
+        }
+    } catch { }
+    if ($t -lt 60) { $t = 60 }
+    return $t
+}
+
+# Test-ServerAlive: быстрый GET /api/info; false — сервер не отвечает.
+function Test-ServerAlive {
+    try { $null = Invoke-Api -Method Get -Path "/api/info" -TimeoutSec 3; return $true } catch { return $false }
+}
+
+# Get-AnswerProgress: длина текста ответа ассистента, созданного после StartMs (0 — ответа ещё нет).
+function Get-AnswerProgress {
+    param([string]$SessionID, [int64]$StartMs)
+    try {
+        $r = Invoke-Api -Method Get -Path "/api/session/$SessionID/message?type=assistant&order=desc&limit=1" -TimeoutSec 5
+        if (-not $r.data -or $r.data.Count -eq 0) { return 0 }
+        $msg = $r.data[0]
+        if ($msg.time -and $msg.time.created -and [int64]$msg.time.created -ge $StartMs) {
+            $len = 0
+            foreach ($it in @($msg.content)) { if ($it.type -eq "text" -and $it.text) { $len += $it.text.Length } }
+            return $len
+        }
+    } catch { }
+    return 0
+}
 function Send-Prompt {
     param([string]$SessionID, [string]$Text)
-    Write-Log ("ВОПРОС: " + $Text)
+    Write-Log ("ВВОД: " + $Text)
     $start = [int64](([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalMilliseconds)
     $startTime = Get-Date
     $tick = 0
+    $timeout = Get-AnswerTimeout
+    $lastLen = 0
+    $healthFails = 0
     try {
         $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = $Text }
-        $deadline = (Get-Date).AddSeconds(180)
+        $deadline = (Get-Date).AddSeconds($timeout)
         while ((Get-Date) -lt $deadline) {
             Start-Sleep -Milliseconds 1000
             $tick++
+            if (-not (Test-ServerAlive)) { $healthFails++ } else { $healthFails = 0 }
+            $len = Get-AnswerProgress -SessionID $SessionID -StartMs $start
+            if ($len -gt 0) { $lastLen = $len }
             if (-not $Prompt) {
+                $status = "  Думаю {0} с..." -f $tick
+                if ($lastLen -gt 0) { $status = "  Думаю {0} с... (текст ответа: {1} симв.)" -f $tick, $lastLen }
+                if ($healthFails -ge 3) { $status = "  Сервер не отвечает {0} с..." -f $tick }
                 $oldColor = [Console]::ForegroundColor
-                try { [Console]::ForegroundColor = [ConsoleColor]::DarkGray; [Console]::Write(("`r  думаю {0} с... " -f $tick)) }
+                try { [Console]::ForegroundColor = [ConsoleColor]::DarkGray; [Console]::Write("`r" + $status + "   ") }
                 finally { [Console]::ForegroundColor = $oldColor }
             }
+            if ($healthFails -ge 3) { throw ("сервер не отвечает (нет ответа /api/info " + $tick + " с)") }
             try {
-                $s = Invoke-Api -Method Get -Path "/api/session/$SessionID"
+                $s = Invoke-Api -Method Get -Path "/api/session/$SessionID" -TimeoutSec 5
                 if ($s.data.time.idle -and [int64]$s.data.time.idle -ge $start) { break }
             }
             catch { }
         }
-        if ((Get-Date) -ge $deadline) { throw "таймаут ожидания ответа (180 с)" }
+        if ((Get-Date) -ge $deadline) {
+            try { $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/interrupt" -TimeoutSec 15 } catch { }
+            if ($lastLen -eq 0) { throw ("модель не ответила за " + $timeout + " с, запрос прерван") }
+            Write-Log "ответ получен после таймаута, вывожу"
+        }
     }
     catch {
         try { $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/interrupt" -TimeoutSec 30 } catch { }
-        Write-Log ("ожидание прервано: " + $_.Exception.Message) "ERROR"
+        Write-Log ("ошибка запроса: " + $_.Exception.Message) "ERROR"
         throw
     }
     finally {
-        if ($tick -gt 0 -and -not $Prompt) { [Console]::Write(("`r" + (" " * 24) + "`r")) }
+        if ($tick -gt 0 -and -not $Prompt) { [Console]::Write(("`r" + (" " * 70) + "`r")) }
     }
-    $r = Invoke-Api -Method Get -Path "/api/session/$SessionID/message?type=assistant&order=desc&limit=1"
-    if (-not $r.data -or $r.data.Count -eq 0) { Write-Log "ответ: пустой"; return "(пустой ответ)" }
+    $r = Invoke-Api -Method Get -Path "/api/session/$SessionID/message?type=assistant&order=desc&limit=1" -TimeoutSec 15
+    if (-not $r.data -or $r.data.Count -eq 0) { Write-Log "ответ: пустой"; return "(нет ответа)" }
+    $msg = $r.data[0]
+    if (-not $msg.time -or -not $msg.time.created -or [int64]$msg.time.created -lt $start) {
+        Write-Log "ответ: сообщение не от этого запроса"
+        return "(нет ответа)"
+    }
     $parts = @()
-    foreach ($item in $r.data[0].content) {
+    foreach ($item in $msg.content) {
         if ($item.type -eq "text" -and $item.text) { $parts += $item.text }
     }
     $answer = ($parts -join "`n")
@@ -482,7 +534,6 @@ function Send-Prompt {
     }
     return $answer
 }
-
 # Get-ServerVersion: версия сервера OpenCode из /api/info.
 function Get-ServerVersion {
     try { $r = Invoke-Api -Method Get -Path "/api/info"; return $r.version } catch { return "?" }
@@ -792,25 +843,24 @@ while ($true) {
     }
 
     $answer = $null
-    for ($attempt = 1; $attempt -le 2; $attempt++) {
-        try {
-            $answer = Send-Prompt -SessionID $Session -Text $line
-            break
+    try {
+        $answer = Send-Prompt -SessionID $Session -Text $line
+    }
+    catch {
+        Write-Log ("ошибка: " + $_.Exception.ToString()) "ERROR"
+        if ($_.Exception.Message -eq "я работаю только в рамках 1CLink") {
+            Write-Host "я работаю только в рамках 1CLink" -ForegroundColor Yellow
         }
-        catch {
-            Write-Log ("ошибка: " + $_.Exception.ToString()) "ERROR"
-            if ($_.Exception.Message -like "*таймаут ожидания*" -and $attempt -eq 1) {
-                Write-Host "Нет ответа за 180 с — повторяю запрос..." -ForegroundColor Yellow
-                try { $null = Invoke-Api -Method Post -Path "/api/session/$Session/interrupt" -TimeoutSec 10 } catch { }
-                continue
-            }
-            if ($_.Exception.Message -eq "я работаю только в рамках 1CLink") {
-                Write-Host "я работаю только в рамках 1CLink" -ForegroundColor Yellow
-            }
-            else {
-                Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
-                Write-Host "Можно продолжить или ввести /interrupt." -ForegroundColor DarkGray
-            }
+        elseif ($_.Exception.Message -like "*сервер не отвечает*") {
+            Write-Host "Сервер OpenCode не отвечает. Проверь службу; после восстановления — /reconnect." -ForegroundColor Red
+        }
+        elseif ($_.Exception.Message -like "*не ответила за*") {
+            Write-Host ("Модель не ответила: " + $_.Exception.Message) -ForegroundColor Yellow
+            Write-Host "Запрос прерван, повтор не выполнялся. Можно отправить снова." -ForegroundColor DarkGray
+        }
+        else {
+            Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
+            Write-Host "Можно продолжить или ввести /interrupt." -ForegroundColor DarkGray
         }
     }
     if ($answer) {
@@ -890,3 +940,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.57 (04.12.2026) - многострочный ввод: Ctrl+Enter/Shift+Enter добавляет строку, Enter отправляет; Esc очищает ввод.
 # 26.49.58 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
 # 26.49.59 (04.12.2026) - лог консоли: ГГГГММДД.log.
+# 26.50.9 (07.12.2026) — статус ожидания (сервер/текст ответа), таймаут 600 с, без слепого повтора.
