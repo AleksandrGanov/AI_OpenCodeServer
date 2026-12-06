@@ -1,4 +1,4 @@
-# GigaChat для OpenCode
+﻿# GigaChat для OpenCode
 
 Основной прокси — **gpt2giga** (официальный, Python, порт 4190). Резервный — Node-прокси
 `gigachat-proxy.js`, включается сторожем автоматически, если gpt2giga не отвечает.
@@ -56,16 +56,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\AI_Work\1CLink\Handlers\
 Конфиги экземпляров уже содержат провайдера `gigachat`:
 
 ```jsonc
-"gigachat": {
-  "package": "@opencode/ai/providers/openai-compatible",
-  "settings": { "baseURL": "http://127.0.0.1:4190/v1", "apiKey": "1clink-local" },
-  "models": {
-    "GigaChat-2-Max": {}, "GigaChat-2-Pro": {}, "GigaChat-2-Lite": {}
+"provider": {
+  "gigachat": {
+    "name": "GigaChat",
+    "env": ["GIGACHAT_API_KEY"],
+    "npm": "@ai-sdk/openai-compatible",
+    "options": {
+      "baseURL": "http://127.0.0.1:4190/v1",
+      "apiKey": "1clink-local"
+    },
+    "models": {
+      "GigaChat-2-Max": {}, "GigaChat-2-Pro": {}, "GigaChat-2-Lite": {}
+    }
   }
 }
 ```
 
 ## Логи
 
-- Основной: `logs\gpt2giga.log` (формат gpt2giga).
-- Сторож и резерв: `C:\AI_Work\1CLink\Logs\ГГГГММДД.log`, метки `[GigaChatWatch]`, `[GigaChat]`.
+- Основной: `C:\AI_Work\1CLink\Logs\ГГГГММДД.log` (строки gpt2giga в его формате).
+- Сторож и резерв: тот же файл, метки `[GigaChatWatch]`, `[GigaChat]`.

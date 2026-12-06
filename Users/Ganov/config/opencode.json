@@ -53,15 +53,21 @@
                                                                            },
                                                          "step-5":  {
                                                                         "disabled":  true
-                                                                    }
+                                                                    },
+                                                         "subq-savant-1.4-free":  {
+                                                                                      "disabled":  true
+                                                                                  }
                                                      }
                                       },
                       "gigachat":  {
                                        "name":  "GigaChat",
+                                       "canonical":  "deepseek",
                                        "package":  "@opencode/ai/providers/openai-compatible",
+                                       "env":  [
+                                                   "GIGACHAT_API_KEY"
+                                               ],
                                        "settings":  {
-                                                        "baseURL":  "http://127.0.0.1:4190/v1",
-                                                        "apiKey":  "1clink-local"
+                                                        "baseURL":  "http://127.0.0.1:4190/v1"
                                                     },
                                        "models":  {
                                                       "GigaChat-2-Max":  {
@@ -74,10 +80,37 @@
                                                                               "name":  "GigaChat 2 Lite"
                                                                           }
                                                   }
+                                   },
+                      "opencode":  {
+                                       "models":  {
+                                                      "subq-savant-1.4-free":  {
+                                                                                   "disabled":  true
+                                                                               },
+                                                      "tinsel-alpha-free":  {
+                                                                                "disabled":  true
+                                                                            },
+                                                      "seaglass-alpha-free":  {
+                                                                                  "disabled":  true
+                                                                              },
+                                                      "deepseek-v4.1-flash-free":  {
+                                                                                       "disabled":  true
+                                                                                   }
+                                                  }
+                                   },
+                      "deepseek":  {
+                                       "models":  {
+                                                      "deepseek-flash":  {
+                                                                             "disabled":  true
+                                                                         },
+                                                      "deepseek-v4-pro":  {
+                                                                              "disabled":  true
+                                                                          }
+                                                  }
                                    }
                   },
     "enabled_providers":  [
-                              "opencode-go"
+                              "opencode-go",
+                              "gigachat"
                           ],
     "permission":  {
                        "read":  "allow",

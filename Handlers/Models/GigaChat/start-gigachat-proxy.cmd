@@ -1,2 +1,2 @@
 @echo off
-"%~dp0.venv\Scripts\gpt2giga.exe" --env-path "%~dp0.env"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0start-gigachat-proxy.ps1"

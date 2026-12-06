@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.50.2 от 07.12.2026
+﻿# Версия файла: 26.50.3 от 07.12.2026
 # Название файла: install-gigachat-proxy-task.ps1
 # Один раз создаёт задачи GigaChatProxy (gpt2giga, основной) и GigaChatWatchdog
 # (проверка здоровья и автоматическое включение резервного Node-прокси).
@@ -12,7 +12,7 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
 }
 
 $dir = "C:\AI_Work\1CLink\Handlers\Models\GigaChat"
-$start = Join-Path $dir "start-gigachat-proxy.cmd"
+$start = Join-Path $dir "start-gigachat-proxy.ps1"
 $watchdog = Join-Path $dir "gigachat-watchdog.ps1"
 $envFile = Join-Path $dir ".env"
 if (-not (Test-Path $envFile)) { Copy-Item (Join-Path $dir ".env.example") $envFile; Write-Host "создан .env из шаблона" }
@@ -37,7 +37,7 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
     -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
 
 # Основной прокси: gpt2giga при старте машины.
-$actionMain = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"$start`"" -WorkingDirectory $dir
+$actionMain = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$start`"" -WorkingDirectory $dir
 $triggerMain = New-ScheduledTaskTrigger -AtStartup
 Register-ScheduledTask -TaskName "GigaChatProxy" -Action $actionMain -Trigger $triggerMain `
     -Principal $principal -Settings $settings -Force | Out-Null
@@ -73,3 +73,4 @@ Write-Host "Возврат с резерва на gpt2giga: powershell -File `"$
 # Лог изменений:
 # 26.50.1 (07.12.2026) — первая версия (Node-прокси).
 # 26.50.2 (07.12.2026) — основной прокси gpt2giga, добавлен сторож и резерв.
+# 26.50.3 (07.12.2026) — запуск через start-gigachat-proxy.ps1 (лог в Logs\ГГГГММДД.log).
