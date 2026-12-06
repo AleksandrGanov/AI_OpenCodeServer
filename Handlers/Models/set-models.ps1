@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.50.8 от 07.12.2026
+﻿# Версия файла: 26.50.12 от 07.12.2026
 # Название файла: set-models.ps1
 # Формирует серверный allowlist моделей для экземпляра OpenCode: пишет
 # config\opencode.json (opencode-go + gigachat, disabled по Allow) и перезапускает экземпляр.
@@ -8,7 +8,8 @@ param(
     [string[]]$Allow = @(
         "opencode-go/deepseek-v4.1-flash",
         "opencode-go/glm-5.3",
-        "gigachat/GigaChat-2-Pro"
+        "gigachat/GigaChat-2-Pro",
+        "gigachat/GigaChat-3-Ultra"
     ),
     [string]$Default = "opencode-go/deepseek-v4.1-flash",
     [switch]$NoRestart
@@ -116,3 +117,4 @@ if (-not $NoRestart) {
 # 26.49.6 (04.12.2026) — пути обновлены на C:\AI_Work\1CLink.
 # 26.50.7 (07.12.2026) — добавлен провайдер gigachat (2-Max/2-Pro/2-Lite/3-Ultra) и сохранение прочих ключей конфига.
 # 26.50.8 (07.12.2026) — разрешены только deepseek-v4.1-flash, glm-5.3, GigaChat-2-Pro.
+# 26.50.12 (07.12.2026) — добавлена GigaChat-3-Ultra к разрешённым.
