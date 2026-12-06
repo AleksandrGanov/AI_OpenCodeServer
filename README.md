@@ -1,4 +1,4 @@
-﻿<!-- Версия файла: 26.49.26 от 04.12.2026 -->
+﻿<!-- Версия файла: 26.50.1 от 07.12.2026 -->
 <!-- Название файла: README.md -->
 
 # OpenCode Server — 1CLink
@@ -19,6 +19,7 @@
 | `Handlers/Update/` | `ocupd` — конвейер обновления (`ocupd.cmd` → `updater.ps1`) |
 | `Handlers/Guard/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
 | `Handlers/Models/` | `set-models.ps1` |
+| `Handlers/Models/GigaChat/` | прокси GigaChat: gpt2giga (4190) + резервный Node-прокси |
 | `Logs/` | логи ocrst, ocupd, привратника |
 | `Client/opencode-console.ps1` | консольный клиент для Server 2012 R2 |
 | `.gitignore` | исключения: секреты, база сессий, логи, тестовые файлы |
@@ -215,3 +216,4 @@ Confaster у каждого пользователя свой: отдельны�
 26.49.24 (04.12.2026) - файлы логов: ГГГГММДД.txt.
 26.49.25 (04.12.2026) - файлы системных логов: ГГГГММДД.log.
 26.49.26 (04.12.2026) - лог консоли и create-shortcuts: ГГГГММДД.log; единый формат с системными логами.
+26.50.1 (07.12.2026) - GigaChat через gpt2giga (порт 4190) и резервный Node-прокси; провайдер gigachat в конфигах.

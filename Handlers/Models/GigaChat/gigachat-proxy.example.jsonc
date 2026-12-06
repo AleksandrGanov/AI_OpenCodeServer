@@ -1,0 +1,31 @@
+{
+  // Ключ авторизации из GigaChat Studio (уже в Base64). Основной способ.
+  "authorizationKey": "",
+  // Альтернатива ключу: clientId и clientSecret из личного кабинета.
+  "clientId": "",
+  "clientSecret": "",
+  // Область доступа: GIGACHAT_API_PERS (физлицо), GIGACHAT_API_B2B, GIGACHAT_API_CORP.
+  "scope": "GIGACHAT_API_PERS",
+  // Адрес получения OAuth-токена (действует и после перехода на api.giga.chat).
+  "oauthUrl": "https://ngw.devices.sberbank.ru:9443/api/v2/oauth",
+  // Целевой адрес GigaChat API (OpenAI-совместимый).
+  "baseUrl": "https://api.giga.chat/v1",
+  // Локальный адрес прокси (только эта машина).
+  "host": "127.0.0.1",
+  // Порт прокси.
+  "port": 4190,
+  // Ключ, который OpenCode передаёт прокси (не токен Сбера). Пусто — без проверки.
+  "localToken": "1clink-local",
+  // true — не проверять сертификат (только для отладки, если не установлены сертификаты Минцифры).
+  "insecureTLS": false,
+  // Таймаут запроса к GigaChat, мс.
+  "timeoutMs": 300000,
+  // Куда писать лог (общий дневной файл, метка [GigaChat]).
+  "logDir": "C:\\AI_Work\\1CLink\\Logs",
+  // Модели, которые прокси показывает в /v1/models.
+  "models": [
+    "GigaChat-2-Max",
+    "GigaChat-2-Pro",
+    "GigaChat-2-Lite"
+  ]
+}

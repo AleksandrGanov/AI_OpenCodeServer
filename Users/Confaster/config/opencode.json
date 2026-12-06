@@ -58,7 +58,26 @@
                                                                         "disabled":  true
                                                                     }
                                                      }
-                                      }
+                                      },
+                      "gigachat":  {
+                                       "name":  "GigaChat",
+                                       "package":  "@opencode/ai/providers/openai-compatible",
+                                       "settings":  {
+                                                        "baseURL":  "http://127.0.0.1:4190/v1",
+                                                        "apiKey":  "1clink-local"
+                                                    },
+                                       "models":  {
+                                                      "GigaChat-2-Max":  {
+                                                                             "name":  "GigaChat 2 Max"
+                                                                         },
+                                                      "GigaChat-2-Pro":  {
+                                                                             "name":  "GigaChat 2 Pro"
+                                                                         },
+                                                      "GigaChat-2-Lite":  {
+                                                                              "name":  "GigaChat 2 Lite"
+                                                                          }
+                                                  }
+                                   }
                   },
     "permission":  {
                        "read":  "allow",

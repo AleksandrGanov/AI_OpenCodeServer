@@ -35,3 +35,9 @@ Handlers/opencode.result
 Handlers/opencode.watch
 Handlers/watch.reload
 Handlers/watch.reload.cmd
+Handlers/Models/GigaChat/gigachat-proxy.jsonc
+Handlers/Models/GigaChat/.venv/
+Handlers/Models/GigaChat/.env
+Handlers/Models/GigaChat/logs/
+Handlers/Models/GigaChat/var/
+Handlers/Models/GigaChat/gpt2giga.log
