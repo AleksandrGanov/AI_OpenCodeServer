@@ -76,18 +76,22 @@
                                        "models":  {
                                                       "GigaChat-2-Max":  {
                                                                              "name":  "GigaChat 2 Max",
+                                                                             "type":  "chat",
                                                                              "disabled":  true
                                                                          },
                                                       "GigaChat-2-Pro":  {
                                                                              "name":  "GigaChat 2 Pro",
+                                                                             "type":  "chat",
                                                                              "disabled":  false
                                                                          },
                                                       "GigaChat-2-Lite":  {
                                                                               "name":  "GigaChat 2 Lite",
+                                                                              "type":  "chat",
                                                                               "disabled":  true
                                                                           },
                                                       "GigaChat-3-Ultra":  {
                                                                                "name":  "GigaChat 3 Ultra",
+                                                                               "type":  "chat",
                                                                                "disabled":  false
                                                                            }
                                                   }

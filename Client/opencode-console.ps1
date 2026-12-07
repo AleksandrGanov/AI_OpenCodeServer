@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.50.10 от 07.12.2026
+﻿# Версия файла: 26.50.13 от 07.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -17,7 +17,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:AnswerColor = [ConsoleColor]::White
-$consoleVersion = "26.49.56"
+$consoleVersion = "26.50.13"
+try { $vh = Get-Content $PSCommandPath -TotalCount 1 -ErrorAction Stop; if ($vh -match '(\d+\.\d+\.\d+)') { $consoleVersion = $Matches[1] } } catch { }
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
@@ -942,3 +943,4 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.49.59 (04.12.2026) - лог консоли: ГГГГММДД.log.
 # 26.50.9 (07.12.2026) — статус ожидания (сервер/текст ответа), таймаут 600 с, без слепого повтора.
 # 26.50.10 (07.12.2026) — опрос сервера и текста ответа реже (1 раз в 3–5 с).
+# 26.50.13 (07.12.2026) — версия в баннере берётся из заголовка файла.

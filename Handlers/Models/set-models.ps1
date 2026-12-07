@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.50.12 от 07.12.2026
+﻿# Версия файла: 26.50.13 от 07.12.2026
 # Название файла: set-models.ps1
 # Формирует серверный allowlist моделей для экземпляра OpenCode: пишет
 # config\opencode.json (opencode-go + gigachat, disabled по Allow) и перезапускает экземпляр.
@@ -58,7 +58,7 @@ $gc = if ($existing -and $existing.providers -and $existing.providers.gigachat) 
 $gcModels = [ordered]@{}
 $gcIds = @("GigaChat-2-Max", "GigaChat-2-Pro", "GigaChat-2-Lite", "GigaChat-3-Ultra")
 foreach ($id in $gcIds) {
-    $gcModels[$id] = @{ disabled = ($Allow -notcontains "gigachat/$id") }
+    $gcModels[$id] = @{ type = "chat"; disabled = ($Allow -notcontains "gigachat/$id") }
 }
 $providerGc = [ordered]@{
     name      = "GigaChat"
@@ -76,7 +76,7 @@ if ($gc) {
     if ($gc.settings) { $providerGc.settings = $gc.settings }
     $names = @{}
     if ($gc.models) { foreach ($pp in $gc.models.PSObject.Properties) { $names[$pp.Name] = $pp.Value.name } }
-    foreach ($id in $names.Keys) { if (-not $gcModels.Contains($id)) { $gcModels[$id] = @{ disabled = ($Allow -notcontains "gigachat/$id") } } }
+    foreach ($id in $names.Keys) { if (-not $gcModels.Contains($id)) { $gcModels[$id] = @{ type = "chat"; disabled = ($Allow -notcontains "gigachat/$id") } } }
     foreach ($id in $names.Keys) { if ($names[$id]) { $gcModels[$id].name = $names[$id] } }
 }
 
@@ -118,3 +118,4 @@ if (-not $NoRestart) {
 # 26.50.7 (07.12.2026) — добавлен провайдер gigachat (2-Max/2-Pro/2-Lite/3-Ultra) и сохранение прочих ключей конфига.
 # 26.50.8 (07.12.2026) — разрешены только deepseek-v4.1-flash, glm-5.3, GigaChat-2-Pro.
 # 26.50.12 (07.12.2026) — добавлена GigaChat-3-Ultra к разрешённым.
+# 26.50.13 (07.12.2026) — моделям gigachat явно задан type=chat.
