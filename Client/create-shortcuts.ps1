@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.8 от 04.12.2026
+﻿# Версия файла: 26.50.1 от 09.12.2026
 # Название файла: create-shortcuts.ps1
 # Создаёт ярлыки консоли OpenCode на рабочем столе текущего пользователя.
 param(
@@ -14,11 +14,12 @@ if (-not (Test-Path "H:\1CLink\CLI")) { $logDir = Join-Path $PSScriptRoot "Logs"
 
 # Write-Log: пишет строку в общий дневной лог Logs\yyyyMMdd.log.
 function Write-Log {
-    param([string]$Message, [string]$Level = "INFO")
+        param([string]$Message, [string]$Level = "INFO")
+    if (-not $script:LogCleaned) { $script:LogCleaned = $true; Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item -Force -ErrorAction SilentlyContinue }
     try {
         if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
         $file = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
-        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $env:USERNAME, $Level, $Message
+        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), "Client", $Level, $Message
         Add-Content -Path $file -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
     } catch { }
 }

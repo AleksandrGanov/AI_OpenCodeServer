@@ -1,4 +1,4 @@
-﻿# Версия 26.49.3 от 04.12.2026
+﻿# Версия 26.50.1 от 09.12.2026
 # Название файла: opencode-admin.ps1
 # Выполняет команду управления сервером OpenCode от имени SYSTEM (задача
 # OpenCodeRestartWatcher): start / stop / restart. UAC не используется.
@@ -17,11 +17,12 @@ $LogFile = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")
 
 # Пишет строку в общий суточный лог 1СLink с меткой [LMon].
 function Write-Log {
-    param([string]$Message)
+        param([string]$Message)
+    if (-not $script:LogCleaned) { $script:LogCleaned = $true; Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item -Force -ErrorAction SilentlyContinue }
     $line = "{0} [LMon] {1}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Message
     try {
-        $fs = [IO.File]::Open($LogFile, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
-        $sw = New-Object IO.StreamWriter($fs, (New-Object Text.UTF8Encoding($false)))
+        $fs = [IO.File]::Open((Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")), [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
+        $sw = New-Object IO.StreamWriter($fs, (New-Object Text.UTF8Encoding($true)))
         $sw.WriteLine($line)
         $sw.Dispose()
     } catch { }

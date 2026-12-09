@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.50.13 от 07.12.2026
+﻿# Версия файла: 26.50.14 от 09.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -40,7 +40,7 @@ function Write-Log {
     try {
         if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
         $file = Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")
-        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $env:USERNAME, $Level, $Message
+        $line = "{0} [{1}] [{2}] {3}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), "Client", $Level, $Message
         for ($i = 0; $i -lt 5; $i++) {
             try { Add-Content -Path $file -Value $line -Encoding UTF8 -ErrorAction Stop; break }
             catch { Start-Sleep -Milliseconds 100 }

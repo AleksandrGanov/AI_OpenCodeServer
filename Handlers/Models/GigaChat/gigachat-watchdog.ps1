@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.50.2 от 07.12.2026
+﻿# Версия файла: 26.50.3 от 09.12.2026
 # Название файла: gigachat-watchdog.ps1
 # Сторожевой скрипт: проверяет /health на 127.0.0.1:4190. Пока gpt2giga отвечает —
 # ничего не делает. Если основной прокси не отвечает, пытается его перезапустить,
@@ -15,7 +15,8 @@ New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 # Write-Log: строка в общий дневной лог с меткой [GigaChatWatch] (правило 31).
 function Write-Log {
-    param([string]$Text)
+        param([string]$Text)
+    if (-not $script:LogCleaned) { $script:LogCleaned = $true; Get-ChildItem $LogDir -Filter "*.log" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item -Force -ErrorAction SilentlyContinue }
     $line = "{0} [GigaChatWatch] {1}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Text
     $file = Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")
     try { Add-Content -Path $file -Value $line -Encoding UTF8 -ErrorAction Stop } catch { }

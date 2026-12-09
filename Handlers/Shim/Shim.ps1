@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.49.7 от 04.12.2026
+﻿# Версия файла: 26.50.1 от 09.12.2026
 # Название файла: Shim.ps1
 # OpenAI-совместимый шим для Confaster: /v1/models и /v1/chat/completions.
 # Каждый запрос обслуживается отдельной сессией OpenCode Confaster (127.0.0.1:5099).
@@ -22,8 +22,8 @@ function Write-Log {
     for ($i = 0; $i -lt 3; $i++) {
         $fs = $null
         try {
-            $fs = [IO.File]::Open($logFile, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
-            $sw = New-Object IO.StreamWriter($fs, (New-Object Text.UTF8Encoding($false)))
+            $fs = [IO.File]::Open((Join-Path $LogDir ((Get-Date).ToString("yyyyMMdd") + ".log")), [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
+            $sw = New-Object IO.StreamWriter($fs, (New-Object Text.UTF8Encoding($true)))
             $sw.WriteLine($line); $sw.Dispose(); break
         }
         catch { Start-Sleep -Milliseconds 50 }

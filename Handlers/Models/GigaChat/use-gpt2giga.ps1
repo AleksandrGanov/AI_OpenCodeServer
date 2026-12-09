@@ -1,4 +1,4 @@
-# Версия файла: 26.50.1 от 07.12.2026
+# Версия файла: 26.50.2 от 09.12.2026
 # Название файла: use-gpt2giga.ps1
 # Возвращает работу на основной прокси gpt2giga после резервного режима.
 $ErrorActionPreference = "Continue"
@@ -16,7 +16,8 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
 # Write-Log: запись в общий лог с меткой [GigaChatWatch].
 function Write-Log {
-    param([string]$Text)
+        param([string]$Text)
+    if (-not $script:LogCleaned) { $script:LogCleaned = $true; Get-ChildItem $logDir -Filter "*.log" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item -Force -ErrorAction SilentlyContinue }
     $line = "{0} [GigaChatWatch] {1}" -f (Get-Date).ToString("dd.MM.yyyy HH:mm:ss"), $Text
     try { Add-Content -Path (Join-Path $logDir ((Get-Date).ToString("yyyyMMdd") + ".log")) -Value $line -Encoding UTF8 -ErrorAction Stop } catch { }
 }
