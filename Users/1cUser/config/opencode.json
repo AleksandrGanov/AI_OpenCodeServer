@@ -41,6 +41,9 @@
                                                          "minimax-m4":  {
                                                                             "disabled":  true
                                                                         },
+                                                         "muse-ember-1.1-free":  {
+                                                                                     "disabled":  true
+                                                                                 },
                                                          "qwen3.7-plus":  {
                                                                               "disabled":  true
                                                                           },

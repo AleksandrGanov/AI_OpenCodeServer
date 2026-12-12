@@ -14,7 +14,7 @@ Get-ChildItem $logDir -Filter "server_*.log" -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 |
     Remove-Item -Force -ErrorAction SilentlyContinue
 $env:GIGACHAT_API_KEY = "1clink-local"
-& "C:\Users\gaa80\AppData\Roaming\ai.opencode.desktop\cli\2.4.5-x64\opencode-cli.exe" serve --hostname 127.0.0.1 --port 5097 *> $logFile
+& "C:\Users\gaa80\AppData\Roaming\ai.opencode.desktop\cli\2.5.1-x64\opencode-cli.exe" serve --hostname 127.0.0.1 --port 5097 *> $logFile
 
 # Краткое описание функционала файла:
 # Запускает отдельный экземпляр OpenCode для консоли GANOV: своя база и конфиг,
