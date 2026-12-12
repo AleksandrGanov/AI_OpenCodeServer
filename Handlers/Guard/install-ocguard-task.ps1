@@ -10,7 +10,7 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\AI_Work\1CLink\Handlers\Guard\OCGuard-start.cmd`""
+$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"C:\AIWork\1CLink\Handlers\Guard\OCGuard-start.cmd`""
 $trigger = New-ScheduledTaskTrigger -AtStartup
 $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
@@ -44,5 +44,5 @@ Write-Host "Задача OCGguard создана и запущена (порты
 # 26.49.1 (03.12.2026) — первая версия.
 # 26.49.2 (03.12.2026) — OCGuard перенесён в Handlers\Guard.
 # 26.49.3 (03.12.2026) — остановка прежних привратников по PID-файлам; порты 4097/4098/4099.
-# 26.49.4 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+# 26.49.4 (04.12.2026) - пути обновлены на C:\AIWork\1CLink.
 # 26.49.5 (04.12.2026) - путь задачи Handlers\Guard.

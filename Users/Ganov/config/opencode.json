@@ -12,7 +12,7 @@
                        "websearch":  "allow"
                    },
     "instructions":  [
-                         "C:\\AI_Work\\1CLink\\Handlers\\Guard\\ConsoleRules.md"
+                         "C:\\AIWork\\1CLink\\Handlers\\Guard\\ConsoleRules.md"
                      ],
     "enabled_providers":  [
                               "opencode-go",
@@ -55,6 +55,9 @@
                                                          "minimax-m4":  {
                                                                             "disabled":  true
                                                                         },
+                                                         "muse-ember-1.1-free":  {
+                                                                                     "disabled":  true
+                                                                                 },
                                                          "qwen3.7-plus":  {
                                                                               "disabled":  true
                                                                           },

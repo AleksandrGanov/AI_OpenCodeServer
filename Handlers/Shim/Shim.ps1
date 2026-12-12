@@ -5,9 +5,9 @@
 param(
     [int]$Port = 4099,
     [string]$ListenHost = "+",
-    [string]$ConfigPath = "C:\AI_Work\1CLink\Handlers\Shim\Shim.json",
-    [string]$LogDir = "C:\AI_Work\1CLink\Logs",
-    [string]$PasswordFile = "C:\AI_Work\1CLink\Users\Confaster\password.txt"
+    [string]$ConfigPath = "C:\AIWork\1CLink\Handlers\Shim\Shim.json",
+    [string]$LogDir = "C:\AIWork\1CLink\Logs",
+    [string]$PasswordFile = "C:\AIWork\1CLink\Users\Confaster\password.txt"
 )
 
 $ErrorActionPreference = "Continue"
@@ -282,8 +282,8 @@ while ($listener.IsListening) {
 #
 # Лог изменений:
 # 26.49.1 (03.12.2026) — первая версия: /v1/models, /v1/chat/completions, текст и картинки.
-# 26.49.2 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
-# 26.49.3 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+# 26.49.2 (04.12.2026) - логи перенесены в C:\AIWork\1CLink\Logs.
+# 26.49.3 (04.12.2026) - пути обновлены на C:\AIWork\1CLink.
 # 26.49.4 (04.12.2026) - метка лога [Shim].
 # 26.49.5 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
 # 26.49.6 (04.12.2026) - файл лога: ГГГГММДД.txt.

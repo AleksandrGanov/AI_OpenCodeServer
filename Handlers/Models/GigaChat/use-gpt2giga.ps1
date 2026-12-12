@@ -10,8 +10,8 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$dir = "C:\AI_Work\1CLink\Handlers\Models\GigaChat"
-$logDir = "C:\AI_Work\1CLink\Logs"
+$dir = "C:\AIWork\1CLink\Handlers\Models\GigaChat"
+$logDir = "C:\AIWork\1CLink\Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
 # Write-Log: запись в общий лог с меткой [GigaChatWatch].

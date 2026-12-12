@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$root = "C:\AI_Work\1CLink\Users\$Profile"
+$root = "C:\AIWork\1CLink\Users\$Profile"
 $port = @{ "Ganov" = 5097; "1cUser" = 5098; "Confaster" = 5099 }[$Profile]
 $pwFile = Join-Path $root "password.txt"
 if (-not (Test-Path $pwFile)) { throw "Не найден пароль: $pwFile" }
@@ -99,7 +99,7 @@ Write-Host "записано: $configPath"
 Write-Host ("разрешено: " + ($Allow -join ", "))
 
 if (-not $NoRestart) {
-    & "C:\AI_Work\1CLink\Handlers\VerControl\opencode-control.ps1" -Action restart -Profile $Profile
+    & "C:\AIWork\1CLink\Handlers\VerControl\opencode-control.ps1" -Action restart -Profile $Profile
 }
 
 # Краткое описание функционала файла:
@@ -114,7 +114,7 @@ if (-not $NoRestart) {
 # 26.49.4 (03.12.2026) — запись JSON без BOM; иначе сервер не перечитывает конфиг.
 # 26.49.3 (03.12.2026) — по умолчанию DeepSeek V4.1 Flash + GLM-5.3; DeepSeek V4 Pro убран.
 # 26.49.5 (04.12.2026) — вызов opencode-control.ps1 из Handlers\VerControl.
-# 26.49.6 (04.12.2026) — пути обновлены на C:\AI_Work\1CLink.
+# 26.49.6 (04.12.2026) — пути обновлены на C:\AIWork\1CLink.
 # 26.50.7 (07.12.2026) — добавлен провайдер gigachat (2-Max/2-Pro/2-Lite/3-Ultra) и сохранение прочих ключей конфига.
 # 26.50.8 (07.12.2026) — разрешены только deepseek-v4.1-flash, glm-5.3, GigaChat-2-Pro.
 # 26.50.12 (07.12.2026) — добавлена GigaChat-3-Ultra к разрешённым.

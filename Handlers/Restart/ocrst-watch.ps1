@@ -2,7 +2,7 @@
 # Название файла: ocrst-watch.ps1
 # Фоновый наблюдатель: по файлу restart.request запускает ocrst-run.cmd от SYSTEM.
 $ErrorActionPreference = "Continue"
-$root = "C:\AI_Work\1CLink\Handlers"
+$root = "C:\AIWork\1CLink\Handlers"
 $base = if ($PSScriptRoot) { $PSScriptRoot } else { Join-Path $root "Commands" }
 $logDir = Join-Path (Split-Path $root) "Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -57,7 +57,7 @@ function Update-StartScripts {
     param([string]$ExePath)
     $leaf = Split-Path (Split-Path $ExePath -Parent) -Leaf
     $changed = 0
-    foreach ($f in @(Get-ChildItem "C:\AI_Work\1CLink\Users\*\start.ps1" -ErrorAction SilentlyContinue)) {
+    foreach ($f in @(Get-ChildItem "C:\AIWork\1CLink\Users\*\start.ps1" -ErrorAction SilentlyContinue)) {
         $t = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
         $new = [regex]::Replace($t, 'cli\\[^\\]+\\opencode-cli\.exe', ('cli\' + $leaf + '\opencode-cli.exe'))
         if ($new -ne $t) {
@@ -76,12 +76,12 @@ function Update-ModelAllowlist {
     $changed = 0
     foreach ($port in $map.Keys) {
         $n = $map[$port]
-        $f = "C:\AI_Work\1CLink\Users\$n\config\opencode.json"
+        $f = "C:\AIWork\1CLink\Users\$n\config\opencode.json"
         if (-not (Test-Path $f)) { continue }
         try {
             $j = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json
             $oldKeys = @($j.providers.'opencode-go'.models.PSObject.Properties.Name)
-            $pw = (Get-Content "C:\AI_Work\1CLink\Users\$n\password.txt" -Raw).Trim()
+            $pw = (Get-Content "C:\AIWork\1CLink\Users\$n\password.txt" -Raw).Trim()
             $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))
             $r = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/model" -Headers @{ Authorization = "Basic $b64" } -TimeoutSec 20
             $apiIds = @($r.data | Where-Object { $_.providerID -eq 'opencode-go' -and $_.type -eq 'chat' } | ForEach-Object { $_.modelID })
@@ -179,10 +179,10 @@ while ($true) {
 # 26.49.2 (03.12.2026) — логи в Handlers\Logs, restart.request в корне ChControl.
 # 26.49.3 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log с меткой [watch].
 # 26.49.4 (03.12.2026) — запись лога с FileShare.ReadWrite: файл читается во время работы.
-# 26.49.8 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
+# 26.49.8 (04.12.2026) - логи перенесены в C:\AIWork\1CLink\Logs.
 # 26.49.9 (04.12.2026) - restart.request запускает ocrst-run.cmd по явному пути (без пустого $PSScriptRoot).
 # 26.49.10 (04.12.2026) - AppVersion.txt читается из Handlers\VerControl.
-# 26.49.11 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+# 26.49.11 (04.12.2026) - пути обновлены на C:\AIWork\1CLink.
 # 26.49.12 (04.12.2026) — канал команд LMon без UAC: opencode.command,
 #   opencode.result, opencode.watch (start/stop/restart сервера OpenCode).
 # 26.49.13 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.

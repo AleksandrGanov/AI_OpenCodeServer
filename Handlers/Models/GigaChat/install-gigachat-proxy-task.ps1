@@ -11,7 +11,7 @@ if (-not $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     exit 1
 }
 
-$dir = "C:\AI_Work\1CLink\Handlers\Models\GigaChat"
+$dir = "C:\AIWork\1CLink\Handlers\Models\GigaChat"
 $start = Join-Path $dir "start-gigachat-proxy.ps1"
 $watchdog = Join-Path $dir "gigachat-watchdog.ps1"
 $envFile = Join-Path $dir ".env"

@@ -5,9 +5,9 @@
 # а при неудаче включает резервный Node-прокси на том же порту и отключает задачу
 # GigaChatProxy, чтобы они не конфликтовали за порт.
 param(
-    [string]$Dir = "C:\AI_Work\1CLink\Handlers\Models\GigaChat",
+    [string]$Dir = "C:\AIWork\1CLink\Handlers\Models\GigaChat",
     [string]$Url = "http://127.0.0.1:4190/health",
-    [string]$LogDir = "C:\AI_Work\1CLink\Logs"
+    [string]$LogDir = "C:\AIWork\1CLink\Logs"
 )
 
 $ErrorActionPreference = "Continue"

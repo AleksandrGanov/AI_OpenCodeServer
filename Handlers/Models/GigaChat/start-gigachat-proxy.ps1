@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Continue"
 
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$logDir = "C:\AI_Work\1CLink\Logs"
+$logDir = "C:\AIWork\1CLink\Logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
 # gpt2giga пишет свой лог в отдельный файл; подставляем файл текущего дня.

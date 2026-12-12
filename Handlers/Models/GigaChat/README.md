@@ -27,7 +27,7 @@
 4. Запусти от администратора:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\AI_Work\1CLink\Handlers\Models\GigaChat\install-gigachat-proxy-task.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\AIWork\1CLink\Handlers\Models\GigaChat\install-gigachat-proxy-task.ps1"
 ```
 
 5. Проверка:
@@ -48,7 +48,7 @@ Invoke-RestMethod "http://127.0.0.1:4190/v1/models" -Headers @{ Authorization = 
 Вернуться на основной после исправления:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\AI_Work\1CLink\Handlers\Models\GigaChat\use-gpt2giga.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\AIWork\1CLink\Handlers\Models\GigaChat\use-gpt2giga.ps1"
 ```
 
 ## OpenCode
@@ -74,5 +74,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\AI_Work\1CLink\Handlers\
 
 ## Логи
 
-- Основной: `C:\AI_Work\1CLink\Logs\ГГГГММДД.log` (строки gpt2giga в его формате).
+- Основной: `C:\AIWork\1CLink\Logs\ГГГГММДД.log` (строки gpt2giga в его формате).
 - Сторож и резерв: тот же файл, метки `[GigaChatWatch]`, `[GigaChat]`.

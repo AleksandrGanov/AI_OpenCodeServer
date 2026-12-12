@@ -2,13 +2,13 @@
 # Название файла: opencode-admin.ps1
 # Выполняет команду управления сервером OpenCode от имени SYSTEM (задача
 # OpenCodeRestartWatcher): start / stop / restart. UAC не используется.
-# События пишутся в общий лог 1СLink C:\AI_Work\1CLink\Logs\<ГГГГММДД>.log
+# События пишутся в общий лог 1СLink C:\AIWork\1CLink\Logs\<ГГГГММДД>.log
 # с меткой [LMon].
 
 param([Parameter(Mandatory = $true)][string]$Action)
 
 $ErrorActionPreference = "Continue"
-$LogDir = "C:\AI_Work\1CLink\Logs"
+$LogDir = "C:\AIWork\1CLink\Logs"
 $Tasks = @("OpenCodeServer4097", "OpenCodeServer4098", "OpenCodeServer4099")
 $Ports = @(5097, 5098, 5099)
 

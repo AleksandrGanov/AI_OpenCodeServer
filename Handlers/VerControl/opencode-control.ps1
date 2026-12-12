@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
-$root = "C:\AI_Work\1CLink"
+$root = "C:\AIWork\1CLink"
 $users = Join-Path $root "Users"
 
 $profiles = @(
@@ -39,7 +39,7 @@ function Get-PortProcess {
     return $null
 }
 
-# Get-ProfilePath: путь экземпляра внутри C:\AI_Work\1CLink\Users.
+# Get-ProfilePath: путь экземпляра внутри C:\AIWork\1CLink\Users.
 function Get-ProfilePath {
     param($P)
     return (Join-Path $users $P.Name)
@@ -180,6 +180,6 @@ switch ($Action) {
 
 # Краткое описание функционала файла:
 # Утилита контроля OpenCode Server: status/start/stop/restart экземпляров по портам и задачам,
-# установка задач автозапуска от SYSTEM, миграция папок Ganov/1cUser в C:\AI_Work\1CLink\Users.
+# установка задач автозапуска от SYSTEM, миграция папок Ganov/1cUser в C:\AIWork\1CLink\Users.
 # 26.49.7 (04.12.2026) - файл перенесён в Handlers\VerControl; пути к Users не изменились.
-# 26.49.8 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+# 26.49.8 (04.12.2026) - пути обновлены на C:\AIWork\1CLink.

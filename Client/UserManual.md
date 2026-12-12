@@ -84,7 +84,7 @@
 ## Серверное ограничение списка моделей
 
 Список моделей ограничивается на сервере, а не в клиенте. Для профиля создаётся
-`C:\AI_Work\1CLink\Users\<профиль>\config\opencode.json`:
+`C:\AIWork\1CLink\Users\<профиль>\config\opencode.json`:
 
 - `model` — модель по умолчанию;
 - `providers.<провайдер>.models.<модель>.disabled = true` — всё, что не разрешено.
@@ -92,7 +92,7 @@
 Готовый помощник:
 
 ```powershell
-powershell -File C:\AI_Work\1CLink\Handlers\Models\set-models.ps1 -Profile Ganov `
+powershell -File C:\AIWork\1CLink\Handlers\Models\set-models.ps1 -Profile Ganov `
   -Allow "opencode-go/deepseek-v4.1-flash","opencode-go/glm-5.3" `
   -Default "opencode-go/deepseek-v4.1-flash"
 ```
@@ -103,7 +103,7 @@ powershell -File C:\AI_Work\1CLink\Handlers\Models\set-models.ps1 -Profile Ganov
 ## Базовые правила
 
 Правила консоль получает с машины, где работает сервер OpenCode: привратник читает путь
-из `C:\AI_Work\1CLink\Handlers\Guard\AGENTS.json` (по умолчанию `C:\Users\gaa80\.config\opencode`)
+из `C:\AIWork\1CLink\Handlers\Guard\AGENTS.json` (по умолчанию `C:\Users\gaa80\.config\opencode`)
 и отдаёт консоли файл `AGENTS.md`. На сервере 1С правила не хранятся, пользователь их
 не видит и не может изменить. Изменения в `AGENTS.md`/`BaseRules.md` на машине сервера
 передаются сервером OpenCode как инструкции сессии (instructions). Перед каждым ответом консоль запрашивает у сервера хэш правил: если он не изменился — ничего не происходит; если изменился — печатается «Обновление правил», тикают секунды и правила перечитываются.

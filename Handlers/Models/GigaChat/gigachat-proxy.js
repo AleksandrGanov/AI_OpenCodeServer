@@ -46,7 +46,7 @@ const envCfg = loadEnv(path.join(__dirname, '.env'));
 if (!config.authorizationKey && !config.clientId && envCfg.GIGACHAT_CREDENTIALS) { config.authorizationKey = envCfg.GIGACHAT_CREDENTIALS; }
 if (envCfg.GIGACHAT_SCOPE) { config.scope = envCfg.GIGACHAT_SCOPE; }
 if (envCfg.GIGACHAT_BASE_URL) { config.baseUrl = envCfg.GIGACHAT_BASE_URL; }
-const logDir = config.logDir || 'C:\\AI_Work\\1CLink\\Logs';
+const logDir = config.logDir || 'C:\\AIWork\\1CLink\\Logs';
 try { fs.mkdirSync(logDir, { recursive: true }); } catch (e) { }
 
 // pad: добавляет ведущий ноль.

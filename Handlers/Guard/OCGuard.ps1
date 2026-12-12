@@ -6,9 +6,9 @@ param(
     [int]$BackendPort = 5097,
     [string]$ListenHost = "192.168.1.69",
     [string]$BackendHost = "127.0.0.1",
-    [string]$RulesPath = "C:\AI_Work\1CLink\Handlers\Guard\OCServerRules.md",
-    [string]$LogDir = "C:\AI_Work\1CLink\Logs",
-    [string]$Pipeline = "C:\AI_Work\1CLink\Handlers\Update\ocupd.cmd"
+    [string]$RulesPath = "C:\AIWork\1CLink\Handlers\Guard\OCServerRules.md",
+    [string]$LogDir = "C:\AIWork\1CLink\Logs",
+    [string]$Pipeline = "C:\AIWork\1CLink\Handlers\Update\ocupd.cmd"
 )
 
 $ErrorActionPreference = "Continue"
@@ -184,7 +184,7 @@ function Send-Json {
 function Test-PipelineAuth {
     param([string]$Auth)
     if (-not $Auth) { return $false }
-    foreach ($file in @(Get-ChildItem "C:\AI_Work\1CLink\Users\*\password.txt" -ErrorAction SilentlyContinue)) {
+    foreach ($file in @(Get-ChildItem "C:\AIWork\1CLink\Users\*\password.txt" -ErrorAction SilentlyContinue)) {
         $pw = (Get-Content $file.FullName -Raw).Trim()
         $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("opencode:$pw"))
         if ($Auth -eq ("Basic " + $b64)) { return $true }
@@ -363,8 +363,8 @@ while ($listener.IsListening) {
 # 26.49.12 (03.12.2026) - п.1 правил заменяется на 1CLink/\\server\1CLinkFiles; файл ConsoleRules.md для instructions.
 # 26.49.13 (03.12.2026) - ConsoleRules без AGENTS.md: только BaseRules.md + указание не читать файлы.
 # 26.49.14 (04.12.2026) — путь конвейера обновления исправлен на Handlers\Update\ocupd.cmd.
-# 26.49.15 (04.12.2026) - логи перенесены в C:\AI_Work\1CLink\Logs.
-# 26.49.16 (04.12.2026) - пути обновлены на C:\AI_Work\1CLink.
+# 26.49.15 (04.12.2026) - логи перенесены в C:\AIWork\1CLink\Logs.
+# 26.49.16 (04.12.2026) - пути обновлены на C:\AIWork\1CLink.
 # 26.49.17 (04.12.2026) - метка лога [Guard_<порт>]; папка Handlers\Guard.
 # 26.49.18 (04.12.2026) - отметка времени в логе: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
 # 26.49.19 (04.12.2026) - файл лога: ГГГГММДД.txt.
