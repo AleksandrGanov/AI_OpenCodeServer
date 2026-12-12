@@ -1,234 +1,173 @@
-﻿<!-- Версия файла: 26.50.6 от 09.12.2026 -->
-<!-- Название файла: README.md -->
+﻿Проект 1CLink версия 26.50.16
 
-# OpenCode Server — 1CLink
+# Проект 1CLink
 
-Постоянные экземпляры OpenCode для сетевого доступа: консоли на сервере 1С и Confaster.
-Каждый экземпляр имеет свою базу сессий и свой конфиг, поэтому чаты не пересекаются.
-Подписка OpenCode Go общая, учётные данные импортируются в каждый экземпляр.
+## 1. Описание проекта
 
-## Состав
+Рабочая папка `C:\AIWork\1CLink` — серверная часть проекта 1CLink (репозиторий `AI_OpenCodeServer`): постоянные экземпляры OpenCode для сетевого доступа из контура 1С, привратник с правилами серверного режима, шим для Confaster, прокси GigaChat, консольный клиент для Server 2012 R2 и конвейер обновления.
 
-| Путь | Назначение |
+Каждый экземпляр имеет свою базу сессий и свой конфиг, поэтому чаты не пересекаются. Подписка OpenCode Go общая, учётные данные импортируются в каждый экземпляр.
+
+## 2. Стек проекта
+
+| Слой | Состав |
 |---|---|
-| `Users/` | папки экземпляров: `Ganov`, `1cUser`, `Confaster` |
-| `Users/<профиль>/start.ps1` | запуск экземпляра (пароль читается из `password.txt`) |
-| `Users/Confaster/AGENTS.md` | инструкции для агента Confaster |
-| `Handlers/VerControl/opencode-control.ps1` | утилита контроля: status/start/stop/restart/install/migrate |
-| `Handlers/Restart/` | ocrst, установщики задач |
-| `Handlers/Update/` | `ocupd` — конвейер обновления (`ocupd.cmd` → `updater.ps1`) |
-| `Handlers/Guard/` | привратник `OCGuard`, правила `OCServerRules.md`, `RulesCopier` |
-| `Handlers/Models/` | `set-models.ps1` |
-| `Handlers/Models/GigaChat/` | прокси GigaChat: gpt2giga (4190) + резервный Node-прокси |
-| `Logs/` | логи ocrst, ocupd, привратника |
-| `Client/opencode-console.ps1` | консольный клиент для Server 2012 R2 |
+| ОС | Windows (машина `ganovnote`), задачи планировщика от SYSTEM; клиенты — Windows Server 2012 R2 в RDP-сессиях |
+| Языки | PowerShell 5.1, JavaScript/Node.js (OpenCode CLI, резервный прокси GigaChat), Python (gpt2giga), CMD |
+| Интерфейс | веб-панель OpenCode, консольный клиент PowerShell (HTTP API, без ConPTY) |
+| Хранение | SQLite `opencode.db` в папках профилей, JSON/JSONC (конфиги, провайдеры, `Shim.json`), дневные логи |
+| Обновление | git + `ocupd`/`ocrst`, задачи `OpenCodeServer 4097`, `OpenCodeServer 4098`, `OpenCodeRestartWatcher`, `OCGuard`, `ConfasterShim` |
+| Внешние | OpenCode Go, GigaChat API (gpt2giga на 4190), сеть `192.168.1.0/24` |
+
+## 3. Карта развития проекта
+
+**Сделано:**
+
+- экземпляры `Ganov` (5097), `1cUser` (5098), `Confaster` (5099) с автозапуском от SYSTEM;
+- привратник OCGUARD на 4097/4098 с правилами `OCServerRules.md` и копированием правил `RulesCopier`;
+- шим Confaster на 4099 (OpenAI-совместимый вход, изоляция сессий по токену);
+- консольный клиент с профилями, DPAPI-хранением кода, ярлыками и уведомлениями;
+- `ocrst` без UAC через наблюдатель `restart.request`, `ocupd` — конвейер обновления;
+- GigaChat провайдером `gigachat` (gpt2giga на 4190) и резервный Node-прокси, по 5 моделей в профилях;
+- общий дневной лог по стандарту logging-standard: `ГГГГММДД.log`, UTF-8 с BOM, 30 дней.
+
+**В работе:**
+
+- автоматический запуск экземпляров при перезагрузке машины `ganovnote`;
+- подробная инструкция по разворачиванию сервиса;
+- морда LMon: состояние сервиса, модели, клиенты, перезапуск сервера и привратника.
+
+**План:**
+
+- правила `Rules.md` по каждой базе 1С с копированием из общей папки;
+- перенос сервисов в папку проекта `AIStorage\Projects\1CLink\Files` с конвейером копирования;
+- управление разрешёнными моделями из интерфейса с применением к профилям пользователей.
+
+## 4. Основные модули проекта
+
+| Модуль | Ответственность |
+|---|---|
+| `Users\Ganov`, `Users\1cUser`, `Users\Confaster` | процесс экземпляра: старт, база сессий, конфиг, модели, пароль |
+| `Handlers\Guard` | привратник OCGUARD: правила серверного режима, проксирование публичных портов на внутренние |
+| `Handlers\Shim` | шим Confaster: `/v1/chat/completions` → сессия OpenCode, ответ в формате OpenAI |
+| `Handlers\Models` | `set-models.ps1` (список моделей профилей), GigaChat-прокси и надзор |
+| `Handlers\VerControl` | версия серверной части, `opencode-control.ps1` (status/start/stop/restart/install/migrate) |
+| `Handlers\Restart` | `ocrst`: запрос перезапуска, наблюдатель, действия из морды LMon |
+| `Handlers\Update` | `ocupd`: git-пуш, копирование `Client` на сервер 1С, перезапуск |
+| `Client` | консольный клиент, ярлыки, уведомления, показ кода, руководство пользователя |
+| `Logs` | общий дневной лог служебных утилит |
+
+## 5. Состав папок и файлов проекта
+
+```
+1CLink
+├─ Client
+│  ├─ Logs
+│  ├─ console-defaults.ps1
+│  ├─ create-shortcuts.ps1
+│  ├─ notify.ps1
+│  ├─ opencode-console.ps1
+│  ├─ show-code.ps1
+│  └─ UserManual.md
+├─ Handlers
+│  ├─ Guard
+│  ├─ Models
+│  │  └─ GigaChat
+│  ├─ Restart
+│  ├─ Shim
+│  ├─ Update
+│  ├─ VerControl
+│  ├─ opencode.result
+│  └─ opencode.watch
+├─ Logs
+├─ Users
+│  ├─ 1cUser
+│  ├─ Confaster
+│  └─ Ganov
+├─ .gitignore
+└─ README.md
+```
+
+## 6. Функционал проекта
+
+| Папка / файл | Назначение |
+|---|---|
+| `Client\opencode-console.ps1` | консольный клиент для Server 2012 R2: HTTP API, профили, история, `/menu`, `/paste`, `/pipeline` |
+| `Client\console-defaults.ps1` | значения по умолчанию для консоли |
+| `Client\create-shortcuts.ps1` | ярлыки консоли на рабочем столе RDP-пользователя |
+| `Client\notify.ps1` | уведомление «Ответ готов» в правом нижнем углу и звуковой сигнал |
+| `Client\show-code.ps1` | показ блоков кода из ответа |
+| `Client\UserManual.md` | руководство пользователя консоли |
+| `Client\Logs` | дневные логи консоли `ГГГГММДД.log`, метка `[Client]` |
+| `Handlers\Guard\OCGuard.ps1` | привратник: перечитывает `OCServerRules.md` на каждый запрос, отклоняет запросы на запись, изменяющие команды и обход правил |
+| `Handlers\Guard\OCGuard-start.cmd` | запуск двух экземпляров привратника (4097 → 5097, 4098 → 5098) |
+| `Handlers\Guard\OCServerRules.md` | правила серверного режима (регулярные выражения по разделам) |
+| `Handlers\Guard\ConsoleRules.md`, `AGENTS.json` | правила и инструкции для агента |
+| `Handlers\Guard\RulesCopier.ps1`, `RulesCopier.vbs` | копирование `BaseRules.md` в правила консоли по задаче `RulesCopier` |
+| `Handlers\Guard\install-ocguard-task.ps1`, `install-rulescopier-task.ps1` | установка задач привратника и копировщика правил |
+| `Handlers\Shim\Shim.ps1`, `Shim.json` | шим Confaster: слушает 4099, проксирует на 5099, сессии по пользователю и токену |
+| `Handlers\Shim\install-shim-task.ps1` | задача `ConfasterShim` от SYSTEM |
+| `Handlers\Models\set-models.ps1` | запись списка разрешённых моделей в конфиги профилей |
+| `Handlers\Models\GigaChat` | gpt2giga (4190), резервный Node-прокси, `gigachat-watchdog.ps1`, `use-gpt2giga.ps1`, `.env` (секрет) |
+| `Handlers\VerControl\AppVersion.txt` | версия серверной части |
+| `Handlers\VerControl\opencode-control.ps1` | status/start/stop/restart/install/migrate для экземпляров |
+| `Handlers\Restart\ocrst.cmd` | команда перезапуска: создаёт `restart.request`, ждёт лог |
+| `Handlers\Restart\ocrst-watch.ps1`, `ocrst-watch.cmd` | наблюдатель: проверка версии, обновление `start.ps1`, перезапуск |
+| `Handlers\Restart\ocrst-run.ps1`, `ocrst-run.cmd` | сам перезапуск экземпляров и проверка моделей |
+| `Handlers\Restart\opencode-admin.ps1` | start/stop/restart от SYSTEM для морды LMon |
+| `Handlers\Restart\install-ocrst-task.ps1`, `install-ocrst-watcher.ps1` | установка задач перезапуска (с UAC / без UAC) |
+| `Handlers\Update\ocupd.cmd`, `updater.ps1` | конвейер обновления: git-пуш, копирование `Client` на сервер, перезапуск |
+| `Handlers\opencode.watch`, `opencode.result` | обмен командами и результатами с мордой |
+| `Logs` | общий дневной лог `ГГГГММДД.log` (метки `[Watch]`, `[OCRst]`, `[ocupd]`, `[Guard_<порт>]`, `[Shim]`, `[rulescopier]`, `[LMon]`, `[GigaChatWatch]`) |
+| `Users\<профиль>\start.ps1` | запуск экземпляра, пароль читается из `password.txt` |
+| `Users\<профиль>\config\opencode.json` | конфиг экземпляра: провайдеры, модели, запрет инструментов записи и shell |
+| `Users\<профиль>\opencode.db*` | база сессий и учётные данные (в git не входят) |
+| `Users\<профиль>\password.txt` | код входа экземпляра (секрет) |
+| `Users\Confaster\AGENTS.md`, `providers.json` | инструкции агента Confaster и провайдеры |
 | `.gitignore` | исключения: секреты, база сессий, логи, тестовые файлы |
+| `README.md` | описание серверной части |
 
-## Экземпляры
+## 7. Развёртывание проекта
 
-| Экземпляр | Порт (внутренний) | Публичный порт | База и конфиг |
+**Git-репозитории:**
+
+| Репозиторий | Рабочая папка |
+|---|---|
+| `https://github.com/AleksandrGanov/AI_OpenCodeServer.git` | `C:\AIWork\1CLink` |
+| `https://github.com/AleksandrGanov/AI_1CLinkServer.git` | `\\server\1CLink` (на сервере `H:\1CLink`) |
+| `https://github.com/AleksandrGanov/AI_1CLink.git` | `AIStorage\Projects\1CLink` |
+
+**Экземпляры и порты:**
+
+| Экземпляр | Внутренний порт | Публичный порт | Рабочая папка |
 |---|---|---|---|
-| GUI OpenCode | служба | — | по умолчанию, каталог пользователя |
+| GUI OpenCode | служба | — | каталог пользователя |
 | `Ganov` | 5097 | 4097 | `C:\AIWork\1CLink\Users\Ganov` |
 | `1cUser` | 5098 | 4098 | `C:\AIWork\1CLink\Users\1cUser` |
-| `Confaster` | 5099 | 4099 | `C:\AIWork\1CLink\Users\Confaster` |
+| `Confaster` | 5099 | 4099 (шим) | `C:\AIWork\1CLink\Users\Confaster` |
 
-Экземпляры слушают только `127.0.0.1`; снаружи доступны публичные порты привратника
-`OCGuard` (4097/4098), шим Confaster (4099), который проверяет запросы и проксирует их на 5097/5098/5099.
+Экземпляры слушают только `127.0.0.1`; снаружи доступны публичные порты привратника (4097/4098) и шим Confaster (4099). Логин у всех `opencode`, коды разные (`password.txt` в папках экземпляров).
 
-Логин у всех — `opencode`, пароли разные (файлы `password.txt` в папках экземпляров).
-
-Доступ только из локальной сети `192.168.1.0/24`. Туннельные адреса и `127.0.0.1`
-для внешних клиентов не используются.
-
-## Запуск
-
-Автозапуск: задачи `OpenCodeServer4097` (Ganov) и `OpenCodeServer4098` (1cUser), запуск от SYSTEM при старте машины.
-
-Ручной запуск:
+**Запуск.** Автозапуск — задачи `OpenCodeServer 4097` (Ganov) и `OpenCodeServer 4098` (1cUser) от SYSTEM при старте машины. Вручную:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\AIWork\1CLink\Users\Ganov\start.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\AIWork\1CLink\Users\1cUser\start.ps1
 ```
 
-Проверка:
+**Апдейтер.** `Handlers\Update\ocupd.cmd` → `updater.ps1`: git add/commit/push в `C:\AIWork\1CLink`; копирование `Client` в `\\server\1CLink\CLI`; git add/commit/push в `\\server\1CLink`; `ocrst`. Лог — `C:\AIWork\1CLink\Logs\ГГГГММДД.log`, метка `[ocupd]`.
 
-```powershell
-curl.exe -s -u "opencode:<пароль>" "http://192.168.1.69:4097/api/info"
-curl.exe -s -u "opencode:<пароль>" "http://192.168.1.69:4098/api/info"
-```
+**Перезапуск.** `ocrst` (`Handlers\Restart\ocrst.cmd`, папка в PATH пользователя): создаёт `restart.request`, задача `OpenCodeRestartWatcher` останавливает задачи, убивает `opencode-cli` кроме GUI-службы, запускает 5097/5098/5099 и проверяет число моделей.
 
-Пароли: `C:\AIWork\1CLink\Users\<профиль>\password.txt`, в репозиторий не попадают.
+**Клиент на сервере 1С.** Консоль запускается из рабочей копии `H:\1CLink\CLI\opencode-console.ps1 -Profile Ganov` (профили `Ganov` 4097, `1cUser` 4098, `Confaster` 4099), ярлыки — `create-shortcuts.ps1` в RDP-сессии соответствующего пользователя.
 
-## Утилита контроля
+## 8. Иная информация по проекту
 
-```powershell
-powershell -File C:\AIWork\1CLink\Handlers\VerControl\opencode-control.ps1 -Action status
-powershell -File C:\AIWork\1CLink\Handlers\VerControl\opencode-control.ps1 -Action restart -Profile Ganov
-```
-
-Действия: `status`, `start`, `stop`, `restart`, `install` (создать задачи), `migrate`.
-Для `start/stop/restart/install/migrate` нужны права администратора.
-
-## ocrst
-
-`C:\AIWork\1CLink\Handlers\Restart\ocrst.cmd` (папка добавлена в PATH пользователя) — сброс всех
-серверов OpenCode: останавливает задачи, убивает все `opencode-cli` кроме GUI-службы,
-запускает 5097/5098/5099 и проверяет число моделей. Запускается с UAC.
-Лог: `C:\AIWork\1CLink\Logs\yyyyMMdd.log` (строки `[OCRst]`).
-
-Чтобы `ocrst` не требовал UAC, один раз от администратора:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\AIWork\1CLink\Handlers\Restart\install-ocrst-watcher.ps1
-```
-
-Создаётся задача `OpenCodeRestartWatcher` от SYSTEM при старте машины. Наблюдатель проверяет
-файл `restart.request`; `ocrst.cmd` только создаёт этот файл и ждёт лог.
-
-## ocupd — конвейер обновления
-
-`C:\AIWork\1CLink\Handlers\Update\ocupd.cmd` (запускает `updater.ps1`) — одна команда на весь цикл:
-
-1. `git add/commit/push` в `C:\AIWork\1CLink` (AI_OpenCodeServer);
-2. копирование `Client` в `\\server\1CLink\CLI`;
-3. `git add/commit/push` в `\\server\1CLink` (AI_1CLinkServer);
-4. `ocrst` — перезапуск серверов и проверка моделей.
-
-Лог: `C:\AIWork\1CLink\Logs\yyyyMMdd.log` (строки `[ocupd]`).
-
-## Привратник OCGguard
-
-`Handlers/Guard/OCGuard.ps1` слушает публичные порты 4097/4098 и проксирует запросы
-в OpenCode на `127.0.0.1:5097/5098/5099`. На каждый запрос перечитывает
-`Handlers/Guard/OCServerRules.md`; если промпт просит запись на диски, изменяющую команду
-или обход правил — возвращает `[server] нарушение правила «...», запрос отклонен`.
-Дополнительно в конфигах экземпляров запрещены инструменты записи и shell.
-
-Установка задачи (один раз, от администратора):
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\AIWork\1CLink\Handlers\Guard\install-ocguard-task.ps1
-```
-
-Конвейер из консоли: команда `/pipeline` → `POST /guard/pipeline` → `ocupd` на сервере.
-
-## Подключение с сервера 1С
-
-CLI OpenCode требует ConPTY (Windows 10 1809+ / Server 2019+), на Server 2012 R2 не запускается.
-Для 2012 R2 используется собственный консольный клиент (один файл на всех):
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File H:\1CLink\CLI\opencode-console.ps1 -Profile Ganov
-```
-
-Профили: `Ganov` (4097), `1cUser` (4098), `Confaster` (4099).
-При первом запуске клиент спрашивает код профиля и сохраняет его зашифрованным DPAPI
-в `%LOCALAPPDATA%\OpenCode\secrets\<профиль>.cred`; дальше не спрашивает.
-Сменить код: запустить с `-Reset`.
-
-Параметры: `-Profile`, `-ServerUrl`, `-Model`, `-Prompt`.
-Отладочные: `-Password`, `-PasswordFile` (не хранить в папке утилиты).
-
-Команды: `/new`, `/model provider/model`, `/id`, `/help`, `/exit`.
-Клиент работает через HTTP API: сессия → промпт → ожидание → ответ, без ConPTY.
-
-## Ярлыки
-
-`create-shortcuts.ps1` создаёт на рабочем столе текущего пользователя ярлык консоли:
-
-```powershell
-powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile Ganov
-powershell -File H:\1CLink\CLI\create-shortcuts.ps1 -Profile 1cUser
-```
-
-Запускать в соответствующей RDP-сессии: у каждого пользователя свой ярлык и свой код.
-
-## Логи
-
-Стандарт: скилл «Стандарт логирования» (`AIStorage\Skills\logging-standard\SKILL.md`, п.31 BaseRules).
-
-Формат строки: `ДД.ММ.ГГГГ ЧЧ:ММ:СС [Метка] текст`. Файл — `ГГГГММДД.log` (один на день; при смене суток путь вычисляется заново, перезапуск не нужен). Кодировка — UTF-8 с BOM. Хранение — 30 дней, более старые удаляются автоматически при первой записи в сутки.
-
-Служебные утилиты сервера пишут в общий лог `C:\AIWork\1CLink\Logs\ГГГГММДД.log`:
-
-| Метка | Компонент |
-|---|---|
-| `[Watch]` | `Handlers\Restart\ocrst-watch.ps1` — сторож и перезапуск сервера |
-| `[OCRst]` | `Handlers\Restart\ocrst-run.ps1` — перезапуск сервера |
-| `[ocupd]` | `Handlers\Update\updater.ps1` — конвейер обновления |
-| `[Guard_4097]`, `[Guard_4098]`, `[Guard_4099]` | `Handlers\Guard\OCGuard.ps1` — привратник по порту |
-| `[Shim]` | `Handlers\Shim\Shim.ps1` — прокси-шим HTTP |
-| `[rulescopier]` | `Handlers\Guard\RulesCopier.ps1` — копирование правил |
-| `[LMon]` | `Handlers\Restart\opencode-admin.ps1` — действия из морды LMon |
-| `[GigaChatWatch]` | `Handlers\Models\GigaChat\gigachat-watchdog.ps1`, `use-gpt2giga.ps1` — надзор за GigaChat |
-
-Клиентская консоль и ярлыки пишут в общий дневной файл `H:\1CLink\CLI\Logs\ГГГГММДД.log` с меткой `[Client]` и уровнем (`INFO`/`ERROR`).
-
-Пишутся: старт, профиль, сервер, код (источник, без значения), сессия, первые 200 символов промпта, длина ответа, ошибки API и полный стек фатальных ошибок. Пароли не пишутся.
-
-Папка `Logs` должна быть доступна на запись обоим RDP-пользователям.
-
-## Безопасность
-
-- `password.txt`, `auth-utf8.json`, база `opencode.db*`, логи и тестовые файлы исключены из Git.
-- Порт открывается в KSOS только для локальной сети; штатный брандмауэр Windows не используется.
-- Подписка одна; лимиты общие.
-- Экземпляр Confaster должен работать без проектных `AGENTS.md`, иначе модель отвечает
-  как проектный агент, а не как помощник по коду.
-
-## Confaster
-
-Confaster не умеет протокол сессий OpenCode, поэтому подключается через OpenAI-совместимый
-шим: шим принимает `/v1/chat/completions`, создаёт сессию OpenCode с агентом `confaster`,
-отправляет промпт, ждёт ответ и возвращает его в формате OpenAI.
-
-Инструкции агента — в `Users/Confaster/AGENTS.md`: ссылка на BaseRules.md и перечень
-неприменяемых пунктов.
-
-Confaster у каждого пользователя свой: отдельный процесс в его RDP-сессии, свои настройки
-и чат; другой пользователь их не видит. Общая только модель через экземпляр 4099 —
-шим изолирует сессии по пользователю/токену. В поле API key Confaster вводится токен шима,
-а не пароль OpenCode.
-
-## Связанные документы
-
-- `C:\YandexDisk\Книги, Материалы\AIStorage\BaseRules.md` — базовые правила.
-- `C:\YandexDisk\Книги, Материалы\AIStorage\Projects\1CLink\Rules.md` — правила проекта 1CLink.
-- Репозиторий: `https://github.com/AleksandrGanov/AI_OpenCodeServer.git`.
-
-Краткое описание функционала файла:
-Описание сервера OpenCode для 1CLink: назначение, состав папки, экземпляры и порты,
-порядок запуска и подключения консолей, правила безопасности и секретов, роль шима
-для Confaster и связанные документы.
-
-Лог изменений:
-26.49.1 (03.12.2026) — первая версия: экземпляр `user-srv` на 4097, запуск, доступ из локальной сети, исключения секретов, инструкции Confaster.
-26.49.2 (03.12.2026) — добавлен экземпляр `1Cuser` на 4098; профили по портам, общие шаблоны ignore для баз, логов и pid.
-26.49.3 (03.12.2026) — добавлен консольный клиент для Server 2012 R2 (HTTP API, без ConPTY).
-26.49.5 (03.12.2026) — структура `Users` (Ganov, 1cUser, Confaster), утилита контроля `ChControl`, задачи автозапуска.
-26.49.7 (03.12.2026) — профили и DPAPI-хранение кода в консоли, ярлыки, разграничение Confaster по пользователям.
-26.49.8 (03.12.2026) — путь CLI исправлен на H:\1CLink\CLI (латинская C).
-26.49.9 (03.12.2026) — общий дневной лог Logs\yyyyMMdd.log на 30 дней, логирование ошибок.
-26.49.10 (03.12.2026) — папка client переименована в Client.
-26.49.11 (03.12.2026) — команда ocrst: сброс серверов и проверка моделей.
-26.49.12 (03.12.2026) — ocrst без UAC через задачу OpenCodeRestart.
-26.49.13 (03.12.2026) — ocupd: файлы -> git -> перезапуск.
-26.49.14 (03.12.2026) — ocrst через наблюдатель restart.request, без UAC и прав на задачу.
-26.49.15 (03.12.2026) — структура ChControl (Commands/Rules/Models/Logs), привратник OCGguard, внутренние порты 5097-5099.
-26.49.16 (04.12.2026) - Handler переименована в Handlers; ocrst-watch 26.49.7 проверяет версию приложения, обновляет start.ps1 и перезапускает экземпляры.
-26.49.17 (04.12.2026) - перенос C:\OpenCode в C:\AIWork\1CLink; задачи пересозданы на новых путях, OCGuard-start.cmd использует %~dp0.
-26.49.18 (04.12.2026) - ocupd.ps1 переименован в updater.ps1, ocupd.cmd обновлён; путь конвейера у привратника исправлен на Handlers\Update.
-26.49.19 (04.12.2026) - общий каталог логов перенесён из Handlers\Logs в C:\AIWork\1CLink\Logs.
-26.49.20 (04.12.2026) - AppVersion.txt и opencode-control.ps1 перенесены в Handlers\VerControl; ссылки обновлены.
-26.49.21 (04.12.2026) - пути обновлены на C:\AIWork\1CLink.
-26.49.22 (04.12.2026) - метки логов [OCRst], [Shim], [Guard_<порт>]; папка Handlers\Guard.
-26.49.23 (04.12.2026) - отметки времени в логах: ДД.ММ.ГГГГ ЧЧ:ММ:СС.
-26.49.24 (04.12.2026) - файлы логов: ГГГГММДД.txt.
-26.49.25 (04.12.2026) - файлы системных логов: ГГГГММДД.log.
-26.49.26 (04.12.2026) - лог консоли и create-shortcuts: ГГГГММДД.log; единый формат с системными логами.
-26.50.1 (07.12.2026) - GigaChat через gpt2giga (порт 4190) и резервный Node-прокси; провайдер gigachat в конфигах.
-26.50.4 (07.12.2026) - GigaChat подключён провайдером gigachat (gpt2giga на 4190), в профилях по 5 моделей.
-26.50.5 (07.12.2026) - лог gpt2giga пишется в общий Logs\ГГГГММДД.log.
-26.50.6 (09.12.2026) - логи приведены к стандарту (скилл logging-standard): путь к дневному файлу вычисляется при каждой записи, UTF-8 с BOM, метка клиентской консоли [Client] вместо имени пользователя, чистка 30 дней во всех компонентах, в README добавлен реестр меток.
+- `password.txt`, `auth-utf8.json`, `opencode.db*`, логи и тестовые файлы исключены из Git.
+- Порт открывается в KSOS только для локальной сети `192.168.1.0/24`; туннельные адреса и `127.0.0.1` для внешних клиентов не используются; штатный брандмауэр Windows не используется.
+- В конфигах экземпляров запрещены инструменты записи и shell; привратник отклоняет запросы на запись, изменяющие команды и обход правил сообщением `[server] нарушение правила «...», запрос отклонен`.
+- Экземпляр `Confaster` должен работать без проектных `AGENTS.md`, иначе модель отвечает как проектный агент.
+- Confaster не умеет протокол сессий OpenCode: подключается через шим на 4099, в поле API key вводится токен шима, а не пароль OpenCode. Confaster у каждого пользователя свой процесс в его RDP-сессии.
+- Подписка OpenCode Go одна, лимиты общие.
+- CLI OpenCode требует ConPTY (Windows 10 1809+ / Server 2019+), на Server 2012 R2 работает только собственный консольный клиент.
+- Папка `Logs` должна быть доступна на запись обоим RDP-пользователям; логи хранятся 30 дней и удаляются автоматически при первой записи в сутки.
