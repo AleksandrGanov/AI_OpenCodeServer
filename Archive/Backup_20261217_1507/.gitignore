@@ -1,0 +1,43 @@
+# Секреты и локальные данные — в репозиторий не попадают
+user-srv/password.txt
+user-srv/auth-utf8.json
+**/password.txt
+**/auth*.json
+
+# База сессий и служебные файлы OpenCode
+**/opencode.db
+**/opencode.db-shm
+**/opencode.db-wal
+**/pid.txt
+**/logs/
+**/Logs/
+**/*.bak
+
+# Тестовые артефакты
+**/info.json
+**/providers.json
+**/test-reply.txt
+
+# Логи
+*.log
+Handlers/restart.request
+desktop.ini
+Handlers/Guard/guard_*.pid
+Handlers/Guard/ConsoleRules.md
+Handlers/Shim/Shim.json
+
+
+
+Handlers/VerControl/AppVersion.txt
+
+Handlers/opencode.command
+Handlers/opencode.result
+Handlers/opencode.watch
+Handlers/watch.reload
+Handlers/watch.reload.cmd
+Handlers/Models/GigaChat/gigachat-proxy.jsonc
+Handlers/Models/GigaChat/.venv/
+Handlers/Models/GigaChat/.env
+Handlers/Models/GigaChat/logs/
+Handlers/Models/GigaChat/var/
+Handlers/Models/GigaChat/gpt2giga.log
