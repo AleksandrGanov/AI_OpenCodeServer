@@ -1,4 +1,4 @@
-﻿# Версия файла: 26.50.14 от 09.12.2026
+﻿# Версия файла: 26.51.3 от 20.12.2026
 # Название файла: opencode-console.ps1
 # Консольный клиент OpenCode для Windows Server 2012 R2 (без ConPTY).
 # Работает через HTTP API сервера OpenCode: сессия -> промпт -> ожидание -> ответ.
@@ -17,14 +17,14 @@ param(
 
 $ErrorActionPreference = "Stop"
 $script:AnswerColor = [ConsoleColor]::White
-$consoleVersion = "26.50.13"
+$consoleVersion = "26.51.1"
 try { $vh = Get-Content $PSCommandPath -TotalCount 1 -ErrorAction Stop; if ($vh -match '(\d+\.\d+\.\d+)') { $consoleVersion = $Matches[1] } } catch { }
 $profilePorts = @{ "Ganov" = 4097; "1cUser" = 4098; "Confaster" = 4099 }
 if (-not $ServerUrl) { $ServerUrl = "http://192.168.1.69:$($profilePorts[$Profile])" }
 $credDir = Join-Path $env:LOCALAPPDATA "OpenCode\secrets"
 $credFile = Join-Path $credDir "$Profile.cred"
-$logDir = "H:\1CLink\CLI\Logs"
-if (-not (Test-Path "H:\1CLink\CLI")) { $logDir = Join-Path $PSScriptRoot "Logs" }
+$logDir = "H:\1CLink\Logs"
+if (-not (Test-Path "H:\1CLink")) { $logDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Logs" }
 $script:LogCleaned = $false
 try { chcp 65001 | Out-Null } catch { }
 try {
@@ -33,7 +33,7 @@ try {
     $OutputEncoding = [Text.Encoding]::UTF8
 } catch { }
 
-# Write-Log: пишет строку в общий дневной лог H:\1CLink\CLI\Logs\yyyyMMdd.log;
+# Write-Log: пишет строку в общий дневной лог H:\1CLink\Logs\ГГГГММДД.log;
 # все пользователи пишут в один файл; файлы старше 30 дней удаляются.
 function Write-Log {
     param([string]$Message, [string]$Level = "INFO")
@@ -58,13 +58,243 @@ trap {
     Write-Log ("FATAL: " + $_.Exception.ToString()) "ERROR"
     Write-Log ("STACK: " + $_.ScriptStackTrace) "ERROR"
     Write-Host ("Ошибка: " + $_.Exception.Message) -ForegroundColor Red
-    Write-Host "Подробности в H:\1CLink\CLI\Logs\yyyyMMdd.log" -ForegroundColor Yellow
+    Write-Host "Подробности в H:\1CLink\Logs\ГГГГММДД.log" -ForegroundColor Yellow
     Write-Host "Нажмите Enter для выхода..." -ForegroundColor Yellow
     try { Read-Host | Out-Null } catch { Start-Sleep -Seconds 15 }
     exit 1
 }
 
 Write-Log "старт: профиль=$Profile; сервер=$ServerUrl; модель=$Model; пользователь=$env:USERNAME"
+
+# --- Контекст баз 1С (Bases.json) -------------------------------------------
+$script:BasesConfigPath = ""
+$script:CurrentBasesConfig = $null
+$script:SelectedBaseName = ""
+
+function Get-BasesConfigPath {
+    $candidates = @()
+    if ($env:CLI_BASES_CONFIG) { $candidates += $env:CLI_BASES_CONFIG }
+    $candidates += "C:\AIWork\1CLink\Conf\Bases.json"
+    $parent = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { "C:\AIWork\1CLink" }
+    $candidates += (Join-Path $parent "Conf\Bases.json")
+    foreach ($c in $candidates) { if ($c -and (Test-Path -LiteralPath $c)) { return $c } }
+    return "C:\AIWork\1CLink\Conf\Bases.json"
+}
+
+function Load-BasesConfig {
+    $script:BasesConfigPath = Get-BasesConfigPath
+    if (-not (Test-Path -LiteralPath $script:BasesConfigPath)) { return $null }
+    try {
+        return ([IO.File]::ReadAllText($script:BasesConfigPath, [Text.Encoding]::UTF8) | ConvertFrom-Json)
+    } catch {
+        Write-Log ("Bases.json: ошибка чтения: " + $_.Exception.Message) "ERROR"
+        return $null
+    }
+}
+
+function Save-BasesConfig {
+    param($Config)
+    if (-not $script:BasesConfigPath) { return }
+    $tmp = $script:BasesConfigPath + ".tmp"
+    try {
+        $json = ($Config | ConvertTo-Json -Depth 12) + "`n"
+        [IO.File]::WriteAllText($tmp, $json, (New-Object Text.UTF8Encoding($true)))
+        try { [IO.File]::Replace($tmp, $script:BasesConfigPath, $null) }
+        catch {
+            [IO.File]::WriteAllText($script:BasesConfigPath, $json, (New-Object Text.UTF8Encoding($true)))
+            Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+        }
+    } catch {
+        Write-Log ("Bases.json: ошибка записи: " + $_.Exception.Message) "WARN"
+        try { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue } catch { }
+    }
+}
+
+function ConvertTo-BaseKey {
+    param([string]$Text)
+    if (-not $Text) { return "" }
+    $map = @{
+        'а'='a'; 'б'='b'; 'в'='v'; 'г'='g'; 'д'='d'; 'е'='e'; 'ё'='e'; 'ж'='zh'; 'з'='z';
+        'и'='i'; 'й'='i'; 'к'='k'; 'л'='l'; 'м'='m'; 'н'='n'; 'о'='o'; 'п'='p'; 'р'='r';
+        'с'='s'; 'т'='t'; 'у'='u'; 'ф'='f'; 'х'='h'; 'ц'='c'; 'ч'='ch'; 'ш'='sh'; 'щ'='sh';
+        'ъ'=''; 'ы'='y'; 'ь'=''; 'э'='e'; 'ю'='u'; 'я'='ya'
+    }
+    $sb = New-Object Text.StringBuilder
+    foreach ($ch in $Text.ToLowerInvariant().ToCharArray()) {
+        $key = [string]$ch
+        if ($map.ContainsKey($key)) { [void]$sb.Append($map[$key]) }
+        elseif ($ch -match '[a-z0-9]') { [void]$sb.Append($ch) }
+    }
+    return $sb.ToString()
+}
+
+function Get-CurrentWindowsUserNames {
+    $names = @()
+    if ($env:USERNAME) { $names += $env:USERNAME }
+    try {
+        $who = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+        if ($who) { $names += $who; $names += (($who -split '\\')[-1]) }
+    } catch { }
+    return @($names | Where-Object { $_ } | Select-Object -Unique)
+}
+
+function Find-ProfileForCurrentUser {
+    param($BaseObj)
+    $users = @(Get-CurrentWindowsUserNames)
+    foreach ($pp in $BaseObj.profiles.PSObject.Properties) {
+        $prof = $pp.Value
+        foreach ($wu in @($prof.windowsUsers)) {
+            if (-not $wu) { continue }
+            foreach ($u in $users) {
+                if ([string]$wu -ieq [string]$u) { return $pp.Name }
+            }
+        }
+    }
+    return ""
+}
+
+function Resolve-MentionedBases {
+    param([string]$Text, $Config)
+    $found = @()
+    if (-not $Text -or -not $Config -or -not $Config.bases) { return $found }
+    $normText = ConvertTo-BaseKey $Text
+    if (-not $normText) { return $found }
+    foreach ($bp in $Config.bases.PSObject.Properties) {
+        $base = $bp.Value
+        $names = @($bp.Name)
+        if ($base.name) { $names += [string]$base.name }
+        if ($base.aliases) { $names += @($base.aliases) }
+        foreach ($n in $names) {
+            $key = ConvertTo-BaseKey $n
+            if ($key.Length -ge 3 -and $normText.Contains($key)) { $found += $bp.Name; break }
+        }
+    }
+    return @($found | Select-Object -Unique)
+}
+
+function Get-NormalizedPath {
+    param([string]$Path)
+    if (-not $Path) { return "" }
+    return ($Path.Trim() -replace '^\\\\\?\\', '').TrimEnd('\').ToLowerInvariant()
+}
+
+function Sync-BaseProfilePath {
+    param($ProfileObj, [string]$BaseName, [string]$ProfileName)
+    $oldPath = [string]$ProfileObj.path
+    $api = ([string]$ProfileObj.api).TrimEnd('/')
+    if (-not $api) { return @{ Path = $oldPath; FromApi = $false; ApiState = "API не задан" } }
+    try {
+        $resp = Invoke-WebRequest -Uri ($api + '/local/info') -UseBasicParsing -TimeoutSec 3
+        if ($resp.StatusCode -ne 200) { throw ("HTTP " + $resp.StatusCode) }
+        $data = $resp.Content | ConvertFrom-Json
+        $apiPath = ""
+        foreach ($prop in @('path', 'basePath', 'dataPath', 'infobasePath')) {
+            if ($data.PSObject.Properties.Name -contains $prop -and $data.$prop) { $apiPath = [string]$data.$prop; break }
+        }
+        if (-not $apiPath -and ($data.PSObject.Properties.Name -contains 'Путь')) { $apiPath = [string]$data.Путь }
+        if ($apiPath) {
+            if ((Get-NormalizedPath $apiPath) -ne (Get-NormalizedPath $oldPath)) {
+                Write-Log ("База " + $BaseName + "/" + $ProfileName + ": путь из API отличается (" + $oldPath + " -> " + $apiPath + "), обновляю Bases.json") "WARN"
+                $ProfileObj.path = $apiPath
+                $ProfileObj | Add-Member -Force -NotePropertyName pathUpdatedUtc -NotePropertyValue ((Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"))
+                if ($script:CurrentBasesConfig) { Save-BasesConfig -Config $script:CurrentBasesConfig }
+                return @{ Path = $apiPath; FromApi = $true; ApiState = "путь проверен API" }
+            }
+            return @{ Path = [string]$ProfileObj.path; FromApi = $true; ApiState = "путь проверен API" }
+        }
+        Write-Log ("База " + $BaseName + "/" + $ProfileName + ": /local/info не вернул путь, использую Bases.json") "WARN"
+        return @{ Path = $oldPath; FromApi = $false; ApiState = "API не вернул путь" }
+    } catch {
+        Write-Log ("База " + $BaseName + "/" + $ProfileName + ": /local/info недоступен (" + $_.Exception.Message + "), использую путь из Bases.json") "WARN"
+        return @{ Path = $oldPath; FromApi = $false; ApiState = "API недоступен" }
+    }
+}
+
+function Initialize-BaseSelection {
+    $cfg = Load-BasesConfig
+    if (-not $cfg -or -not $cfg.bases) { return }
+    $script:CurrentBasesConfig = $cfg
+    $names = @($cfg.bases.PSObject.Properties | ForEach-Object { $_.Name })
+    if ($names.Count -gt 0 -and (-not $script:SelectedBaseName -or ($names -notcontains $script:SelectedBaseName))) {
+        $script:SelectedBaseName = $names[0]
+    }
+}
+
+function Get-CurrentBaseProfileName {
+    $cfg = $script:CurrentBasesConfig
+    if (-not $cfg -or -not $script:SelectedBaseName) { return "" }
+    $base = $cfg.bases.$($script:SelectedBaseName)
+    if (-not $base) { return "" }
+    return (Find-ProfileForCurrentUser -BaseObj $base)
+}
+
+function Get-BaseStatusLine {
+    $prof = Get-CurrentBaseProfileName
+    if ($script:SelectedBaseName) {
+        if ($prof) { return ("База 1С: " + $script:SelectedBaseName + " (профиль " + $prof + ", пользователь " + $env:USERNAME + ")") }
+        return ("База 1С: " + $script:SelectedBaseName + " (профиль для пользователя " + $env:USERNAME + " не найден)")
+    }
+    return "База 1С: не выбрана"
+}
+
+function Get-BaseContextBlock {
+    param([string]$Text)
+    $cfg = Load-BasesConfig
+    if (-not $cfg -or -not $cfg.bases) {
+        return ("[Контекст баз 1С: консоль не нашла Bases.json; пользователь Windows: " + $env:USERNAME + ". На стороне OpenCode прочитай C:\AIWork\1CLink\Conf\Bases.json, определи профиль по windowsUsers и базу по упоминанию и действуй по скиллу 1cbase-context.]")
+    }
+    $script:CurrentBasesConfig = $cfg
+    $names = @($cfg.bases.PSObject.Properties | ForEach-Object { $_.Name })
+    if ($names.Count -eq 0) { return "" }
+    $mentioned = @(Resolve-MentionedBases -Text $Text -Config $cfg)
+    if ($mentioned.Count -gt 0) { $chosen = $mentioned }
+    elseif ($script:SelectedBaseName -and ($names -contains $script:SelectedBaseName)) { $chosen = @($script:SelectedBaseName) }
+    else { $chosen = @($names[0]) }
+    $lines = @()
+    $lines += ("[Контекст баз 1С определён консолью. Пользователь Windows: " + $env:USERNAME + ". Путь и API уже подставлены консолью; не спрашивай их у пользователя, используй этот блок и скилл 1cbase-context.]")
+    foreach ($bn in $chosen) {
+        $base = $cfg.bases.$bn
+        if (-not $base) { continue }
+        $profName = Find-ProfileForCurrentUser -BaseObj $base
+        if (-not $profName) {
+            $lines += ("- База " + $bn + ": профиль для пользователя " + $env:USERNAME + " не найден в Bases.json")
+            continue
+        }
+        $prof = $base.profiles.$profName
+        $sync = Sync-BaseProfilePath -ProfileObj $prof -BaseName $bn -ProfileName $profName
+        $entry = [ordered]@{
+            base = $bn; profile = $profName; api = [string]$prof.api; path = $sync.Path;
+            pathFromApi = $sync.FromApi; apiState = $sync.ApiState; windowsUser = $env:USERNAME
+        }
+        $lines += ("- " + ($entry | ConvertTo-Json -Compress -Depth 4))
+    }
+    return ($lines -join "`n")
+}
+
+function Show-BaseSelection {
+    $cfg = Load-BasesConfig
+    if (-not $cfg -or -not $cfg.bases) { Write-Host "Bases.json не найден или пуст" -ForegroundColor Yellow; return }
+    $script:CurrentBasesConfig = $cfg
+    $names = @($cfg.bases.PSObject.Properties | ForEach-Object { $_.Name })
+    $script:BaseSelectionNames = $names
+    Write-Host "Доступные dev-базы 1С:" -ForegroundColor Cyan
+    for ($i = 0; $i -lt $names.Count; $i++) {
+        $bn = $names[$i]
+        $prof = Find-ProfileForCurrentUser -BaseObj $cfg.bases.$bn
+        $mark = if ($bn -eq $script:SelectedBaseName) { "*" } else { " " }
+        $pinfo = if ($prof) { "профиль " + $prof } else { "профиль для пользователя " + $env:USERNAME + " не найден" }
+        Write-Host (" {0} {1}. {2} ({3})" -f $mark, ($i + 1), $bn, $pinfo) -ForegroundColor Gray
+    }
+    $sel = Read-Host "Выбери номер базы"
+    if ($sel -match '^\d+$') {
+        $idx = [int]$sel - 1
+        if ($idx -ge 0 -and $idx -lt $names.Count) {
+            $script:SelectedBaseName = $names[$idx]
+            Write-Host ("Выбрана база: " + $script:SelectedBaseName) -ForegroundColor Green
+            Write-Log ("Выбрана база: " + $script:SelectedBaseName) "INFO"
+        }
+    }
+}
 
 # Ensure-CliPath: добавляет папку CLI в PATH пользователя (реестр) и в PATH текущего
 # процесса, чтобы команда ocrst работала без ".\" сразу после выхода из консоли и в
@@ -477,8 +707,10 @@ function Send-Prompt {
     $timeout = Get-AnswerTimeout
     $lastLen = 0
     $healthFails = 0
+    $baseContext = Get-BaseContextBlock -Text $Text
+    $fullText = if ($baseContext) { $baseContext + "`n`n" + $Text } else { $Text }
     try {
-        $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = $Text }
+        $null = Invoke-Api -Method Post -Path "/api/session/$SessionID/prompt" -Body @{ text = $fullText }
         $deadline = (Get-Date).AddSeconds($timeout)
         while ((Get-Date) -lt $deadline) {
             Start-Sleep -Milliseconds 1000
@@ -588,7 +820,8 @@ $script:menuItems = @(
     @{ N = 5; Cmd = "/clear";    Text = "/clear      очистить экран" },
     @{ N = 6; Cmd = "/pipeline"; Text = "/pipeline   запустить конвейер обновлений" },
     @{ N = 7; Cmd = "/new";      Text = "/new        новая сессия" },
-    @{ N = 8; Cmd = "/exit";     Text = "/exit       выход" }
+    @{ N = 8; Cmd = "/exit";     Text = "/exit       выход" },
+    @{ N = 9; Cmd = "/base";     Text = "/base       выбор базы 1С" }
 )
 $script:menuMode = $false
 
@@ -713,6 +946,7 @@ function Show-Menu {
     return (Get-MenuCommand $sel)
 }
 
+Initialize-BaseSelection
 $profilePassword = Get-Password
 $script:Headers = Get-AuthHeader -Pw $profilePassword
 $serverDefault = Get-DefaultModel
@@ -722,7 +956,8 @@ $displayModel = if ($Model) { $Model } elseif ($serverDefault) { $serverDefault 
 if (-not $Prompt) {
     $serverVersion = Get-ServerVersion
     Show-Banner -ServerVersion $serverVersion
-    Write-Log ("баннер: консоль=$consoleVersion; сервер=$serverVersion")
+    Write-Host (Get-BaseStatusLine) -ForegroundColor Gray
+    Write-Log ("баннер: консоль=$consoleVersion; сервер=$serverVersion; " + (Get-BaseStatusLine))
     Write-Host "Подключение к серверу..." -ForegroundColor Gray
 }
 if (-not $Session) { $Session = New-Session }
@@ -771,6 +1006,29 @@ while ($true) {
         $script:menuMode = $true
         Write-Host "режим меню" -ForegroundColor DarkRed
         Show-Help
+        continue
+    }
+    if ($line -eq "/base" -or $line -eq "/bases") { Show-BaseSelection; continue }
+    if ($line -like "/base *") {
+        $arg = $line.Substring(6).Trim()
+        $cfg = Load-BasesConfig
+        if ($cfg -and $cfg.bases) {
+            $foundName = ""
+            foreach ($bp in $cfg.bases.PSObject.Properties) {
+                $names = @($bp.Name)
+                if ($bp.Value.name) { $names += [string]$bp.Value.name }
+                if ($bp.Value.aliases) { $names += @($bp.Value.aliases) }
+                foreach ($n in $names) {
+                    if ((ConvertTo-BaseKey $n) -eq (ConvertTo-BaseKey $arg)) { $foundName = $bp.Name; break }
+                }
+                if ($foundName) { break }
+            }
+            if ($foundName) {
+                $script:SelectedBaseName = $foundName
+                Write-Host ("Выбрана база: " + $foundName) -ForegroundColor Green
+                Write-Log ("Выбрана база: " + $foundName) "INFO"
+            } else { Write-Host "База не найдена в Bases.json" -ForegroundColor Yellow }
+        }
         continue
     }
     if ($line -eq "/exm") {
@@ -944,3 +1202,6 @@ if ($script:exitRequested) { Stop-Process -Id $PID -Force }
 # 26.50.9 (07.12.2026) — статус ожидания (сервер/текст ответа), таймаут 600 с, без слепого повтора.
 # 26.50.10 (07.12.2026) — опрос сервера и текста ответа реже (1 раз в 3–5 с).
 # 26.50.13 (07.12.2026) — версия в баннере берётся из заголовка файла.
+# 26.51.1 (20.12.2026) - логи перенесены в единую папку H:\1CLink\Logs (logging-standard п.31.1).
+# 26.51.2 (20.12.2026) - Меню /base и чтение Bases.json: консоль сама определяет упомянутую базу, Windows-профиль, API и путь, сверяет путь через /local/info, обновляет Bases.json и передаёт контекст базы модели (скилл 1cbase-context).
+# 26.51.3 (20.12.2026) - Bases.json читается только на стороне OpenCode-сервера (C:\AIWork\1CLink\Conf\Bases.json); при отсутствии файла консоль передаёт модели имя Windows-пользователя и ссылку на локальный Bases.json.
