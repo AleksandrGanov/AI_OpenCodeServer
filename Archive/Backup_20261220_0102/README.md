@@ -35,7 +35,7 @@
 
 - автоматический запуск экземпляров при перезагрузке машины `ganovnote`;
 - подробная инструкция по разворачиванию сервиса;
-- морда LMon: состояние сервиса, модели, клиенты, перезапуск сервера и привратника.
+- UI LMon: состояние сервиса, модели, клиенты, перезапуск сервера и привратника.
 
 **План:**
 
@@ -52,7 +52,7 @@
 | `Handlers\Shim` | шим Confaster: `/v1/chat/completions` → сессия OpenCode, ответ в формате OpenAI |
 | `Handlers\Models` | `set-models.ps1` (список моделей профилей), GigaChat-прокси и надзор |
 | `Handlers\VerControl` | версия серверной части, `opencode-control.ps1` (status/start/stop/restart/install/migrate) |
-| `Handlers\Restart` | `ocrst`: запрос перезапуска, наблюдатель, действия из морды LMon |
+| `Handlers\Restart` | `ocrst`: запрос перезапуска, наблюдатель, действия из UI LMon |
 | `Handlers\Update` | `ocupd`: git-пуш, копирование `Client` на сервер 1С, перезапуск |
 | `Client` | консольный клиент, ярлыки, уведомления, показ кода, руководство пользователя |
 | `Logs` | общий дневной лог служебных утилит |
@@ -114,10 +114,10 @@
 | `Handlers\Restart\ocrst.cmd` | команда перезапуска: создаёт `restart.request`, ждёт лог |
 | `Handlers\Restart\ocrst-watch.ps1`, `ocrst-watch.cmd` | наблюдатель: проверка версии, обновление `start.ps1`, перезапуск |
 | `Handlers\Restart\ocrst-run.ps1`, `ocrst-run.cmd` | сам перезапуск экземпляров и проверка моделей |
-| `Handlers\Restart\opencode-admin.ps1` | start/stop/restart от SYSTEM для морды LMon |
+| `Handlers\Restart\opencode-admin.ps1` | start/stop/restart от SYSTEM для UI LMon |
 | `Handlers\Restart\install-ocrst-task.ps1`, `install-ocrst-watcher.ps1` | установка задач перезапуска (с UAC / без UAC) |
 | `Handlers\Update\ocupd.cmd`, `updater.ps1` | конвейер обновления: git-пуш, копирование `Client` на сервер, перезапуск |
-| `Handlers\opencode.watch`, `opencode.result` | обмен командами и результатами с мордой |
+| `Handlers\opencode.watch`, `opencode.result` | обмен командами и результатами с UI |
 | `Logs` | общий дневной лог `ГГГГММДД.log` (метки `[Watch]`, `[OCRst]`, `[ocupd]`, `[Guard_<порт>]`, `[Shim]`, `[rulescopier]`, `[LMon]`, `[GigaChatWatch]`) |
 | `Users\<профиль>\start.ps1` | запуск экземпляра, пароль читается из `password.txt` |
 | `Users\<профиль>\config\opencode.json` | конфиг экземпляра: провайдеры, модели, запрет инструментов записи и shell |
